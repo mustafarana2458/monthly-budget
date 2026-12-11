@@ -40,6 +40,8 @@ interface AppStore {
   saveItem: <K extends CollectionKey>(key: K, item: AppData[K][number]) => void
   removeItem: (key: CollectionKey, id: string) => void
   resetAll: () => void
+  /** Replace everything (restore from backup, load demo data). */
+  replaceData: (data: AppData) => void
   dismissLoadIssue: () => void
 }
 
@@ -196,6 +198,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setData(createInitialData())
   }, [])
 
+  const replaceData = useCallback((next: AppData) => setData(next), [])
+
   const value = useMemo<AppStore>(
     () => ({
       data,
@@ -217,9 +221,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       saveItem,
       removeItem,
       resetAll,
+      replaceData,
       dismissLoadIssue: () => setLoadIssue(null),
     }),
-    [data, loadIssue, saveFailed, update, updateSettings, setBuckets, completeOnboarding, addCategory, updateCategory, deleteCategory, addTransaction, updateTransaction, deleteTransaction, restoreTransaction, setMonthLimit, setMonthLimits, saveItem, removeItem, resetAll],
+    [data, loadIssue, saveFailed, update, updateSettings, setBuckets, completeOnboarding, addCategory, updateCategory, deleteCategory, addTransaction, updateTransaction, deleteTransaction, restoreTransaction, setMonthLimit, setMonthLimits, saveItem, removeItem, resetAll, replaceData],
   )
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

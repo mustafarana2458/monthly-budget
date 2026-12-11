@@ -229,7 +229,7 @@ export function smartAlerts(data: AppData, s: MonthSummary, upcoming: DueItem[])
 
   if (s.status === 'current') {
     for (const u of upcoming.filter((x) => x.daysUntil <= 3)) {
-      const what = u.kind === 'recurring' ? `${u.title} bill` : u.title
+      const what = u.kind === 'recurring' && !/\bbill$/i.test(u.title.trim()) ? `${u.title} bill` : u.title
       alerts.push({
         id: `due-${u.id}`,
         tone: u.daysUntil < 0 ? 'bad' : 'warn',

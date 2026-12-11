@@ -9,6 +9,7 @@ import { CURRENCIES, formatMoney } from '../lib/currency'
 import { DEFAULT_BUCKETS, SPLIT_PRESETS, type SplitPreset } from '../lib/defaults'
 import type { Bucket } from '../lib/types'
 import { celebrate } from '../lib/confetti'
+import { buildDemoData } from '../lib/demo'
 import { useApp } from '../store/AppStore'
 
 const STEPS = ['About you', 'Your money', 'Salary split'] as const
@@ -18,7 +19,7 @@ function applyPreset(p: SplitPreset): Bucket[] {
 }
 
 export function Onboarding() {
-  const { data, completeOnboarding } = useApp()
+  const { data, completeOnboarding, replaceData } = useApp()
   const [step, setStep] = useState(0)
   const [dir, setDir] = useState(1)
   const [name, setName] = useState(data.settings.name)
@@ -130,6 +131,12 @@ export function Onboarding() {
                   ))}
                 </div>
               </div>
+              <p className="text-center text-sm text-slate-500 dark:text-slate-400">
+                Just looking?{' '}
+                <button type="button" onClick={() => replaceData(buildDemoData(data))} className="font-semibold text-emerald-600 underline-offset-2 hover:underline dark:text-emerald-400">
+                  Explore with demo data
+                </button>
+              </p>
             </div>
           )}
 

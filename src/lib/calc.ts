@@ -38,13 +38,13 @@ export function committeeCalc(c: Committee, today = new Date()) {
   return { totalPot, amountPaid, remaining, myTurnDate, isMyTurn, nextDue }
 }
 
-/** Net cash moved by all transactions: income in, everything else out. */
-export function cashFlow(data: AppData): number {
-  return data.transactions.reduce((s, t) => s + (t.type === 'income' ? t.amount : -t.amount), 0)
+/** Net cash moved by transactions (up to and including `asOf`, if given): income in, everything else out. */
+export function cashFlow(data: AppData, asOf?: string): number {
+  return data.transactions.reduce((s, t) => (asOf && t.date > asOf ? s : s + (t.type === 'income' ? t.amount : -t.amount)), 0)
 }
 
 /**
- * cash + savings + investments + assets + loans given − loans taken − installment balances.
+ * cash + savings + investments + assets + loans given − loans taken − installment balances − committee dues.
  * Money logged as "Saving" leaves spending cash but is still yours, so it is counted separately.
  * Invested money counts only via the Investments register (current value): an "Investment"
  * transaction is cash leaving to buy it, so the same money is never counted twice.
@@ -53,25 +53,30 @@ export function cashFlow(data: AppData): number {
  * Committees: contributions are Saving transactions. When the pot is received, the whole pot
  * enters cash, the contributions already paid leave savings, and any contributions still owed
  * become "committee dues" (a liability), so receiving the pot never changes net worth.
+ *
+ * `asOf` ("YYYY-MM-DD") rebuilds cash and savings as they stood on that date (transactions,
+ * loans and received pots dated after it are left out). The registers keep no history, so
+ * investments, installments and loan balances always use today's values.
  */
-export function netWorth(data: AppData) {
-  const loanCash = data.loans.reduce((s, l) => (l.cashMoved ? s + (l.direction === 'taken' ? l.principal : -l.principal) : s), 0)
+export function netWorth(data: AppData, asOf?: string) {
+  const loans = asOf ? data.loans.filter((l) => !l.date || l.date <= asOf) : data.loans
+  const loanCash = loans.reduce((s, l) => (l.cashMoved ? s + (l.direction === 'taken' ? l.principal : -l.principal) : s), 0)
   let potCash = 0
   let potFromSavings = 0
   let committeeDues = 0
   for (const c of data.committees) {
-    if (!c.potReceivedDate) continue
+    if (!c.potReceivedDate || (asOf && c.potReceivedDate > asOf)) continue
     const { totalPot, amountPaid } = committeeCalc(c)
     potCash += totalPot
     potFromSavings += Math.min(totalPot, amountPaid)
     committeeDues += Math.max(0, totalPot - amountPaid)
   }
-  const cash = data.settings.openingBalance + cashFlow(data) + loanCash + potCash
-  const savings = data.transactions.filter((t) => t.type === 'saving').reduce((s, t) => s + t.amount, 0) - potFromSavings
+  const cash = data.settings.openingBalance + cashFlow(data, asOf) + loanCash + potCash
+  const savings = data.transactions.filter((t) => t.type === 'saving' && (!asOf || t.date <= asOf)).reduce((s, t) => s + t.amount, 0) - potFromSavings
   const investments = data.investments.reduce((s, i) => s + investmentCalc(i).currentValue, 0)
   const assets = data.assets.reduce((s, a) => s + a.value, 0)
-  const loansGiven = data.loans.filter((l) => l.direction === 'given').reduce((s, l) => s + loanOutstanding(l), 0)
-  const loansTaken = data.loans.filter((l) => l.direction === 'taken').reduce((s, l) => s + loanOutstanding(l), 0)
+  const loansGiven = loans.filter((l) => l.direction === 'given').reduce((s, l) => s + loanOutstanding(l), 0)
+  const loansTaken = loans.filter((l) => l.direction === 'taken').reduce((s, l) => s + loanOutstanding(l), 0)
   const installments = data.installments.reduce((s, i) => s + installmentCalc(i).balance, 0)
   return {
     cash,

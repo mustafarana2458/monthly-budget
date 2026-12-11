@@ -99,3 +99,38 @@ export function migrate(input: unknown): AppData {
     meta: { ...base.meta, ...(isObj(input.meta) ? input.meta : {}) },
   }
 }
+
+// ---------- Backup / restore (JSON file) ----------
+
+const BACKUP_APP = 'paisa'
+
+/** The backup file's contents: the full data set plus a small header. */
+export function backupJSON(data: AppData): string {
+  return JSON.stringify({ app: BACKUP_APP, exportedAt: new Date().toISOString(), data }, null, 2)
+}
+
+export interface ParsedBackup {
+  data: AppData
+  exportedAt: string | null
+}
+
+/**
+ * Read a backup file's text. Accepts the wrapped format written by backupJSON and a bare
+ * AppData object (older or hand-edited files). Throws a readable error if it isn't a Paisa backup.
+ */
+export function parseBackup(text: string): ParsedBackup {
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(text)
+  } catch {
+    throw new Error('This file is not valid JSON.')
+  }
+  const wrapped = isObj(parsed) && parsed.app === BACKUP_APP && isObj(parsed.data)
+  const raw = wrapped ? (parsed as { data: unknown }).data : parsed
+  if (!isObj(raw) || !isObj(raw.settings) || !Array.isArray(raw.transactions)) {
+    throw new Error("This doesn't look like a Paisa backup.")
+  }
+  const data = migrate(raw)
+  const exportedAt = wrapped && typeof (parsed as { exportedAt?: unknown }).exportedAt === 'string' ? (parsed as { exportedAt: string }).exportedAt : null
+  return { data: { ...data, settings: { ...data.settings, onboarded: true } }, exportedAt }
+}

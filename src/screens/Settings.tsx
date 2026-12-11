@@ -1,9 +1,14 @@
-import { Check, Monitor, Moon, Pencil, Plus, Sun, Trash2 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { Check, Download, FileSpreadsheet, Monitor, Moon, Pencil, Plus, Sparkles, Sun, Trash2, Upload } from 'lucide-react'
+import { useRef, useState, type ReactNode } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useToast } from '../components/Toast'
 import { Button, Card, ConfirmDialog, Field, Input, MoneyInput, Segmented, Sheet, cx, inputClass } from '../components/ui'
 import { CURRENCIES, formatMoney } from '../lib/currency'
+import { todayISO } from '../lib/dates'
 import { COLOR_PALETTE, EMOJI_CHOICES, isFallbackCategory } from '../lib/defaults'
-import type { Category, CategoryKind, ThemeMode } from '../lib/types'
+import { buildDemoData } from '../lib/demo'
+import { backupJSON, parseBackup, type ParsedBackup } from '../lib/storage'
+import type { AppData, Category, CategoryKind, ThemeMode } from '../lib/types'
 import { useApp } from '../store/AppStore'
 
 function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
@@ -81,6 +86,8 @@ export function SettingsScreen() {
       </Section>
 
       <CategoriesSection />
+
+      <DataSection />
 
       <Section title="Danger zone">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -296,5 +303,186 @@ function CategoryEditor({ target, onClose }: { target: Category | 'new' | null; 
         </div>
       </form>
     </Sheet>
+  )
+}
+
+// ---------- Your data: Excel export, backup / restore, demo data ----------
+
+function downloadFile(name: string, content: BlobPart, type: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
+function summarize(d: AppData) {
+  const parts = [
+    [d.transactions.length, 'transaction'],
+    [d.goals.length, 'goal'],
+    [d.investments.length, 'investment'],
+    [d.loans.length, 'loan'],
+    [d.installments.length, 'installment plan'],
+    [d.committees.length, 'committee'],
+    [d.recurring.length, 'recurring item'],
+  ] as const
+  return parts
+    .filter(([n]) => n > 0)
+    .map(([n, label]) => `${n} ${label}${n === 1 ? '' : 's'}`)
+    .join(', ')
+}
+
+function DataRow({ icon, title, text, action }: { icon: ReactNode; title: string; text: string; action: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">{icon}</span>
+      <div className="min-w-0 flex-1">
+        <p className="font-medium text-slate-900 dark:text-white">{title}</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">{text}</p>
+      </div>
+      <div className="shrink-0">{action}</div>
+    </div>
+  )
+}
+
+function DataSection() {
+  const { data, replaceData } = useApp()
+  const toast = useToast()
+  const navigate = useNavigate()
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [exporting, setExporting] = useState(false)
+  const [pending, setPending] = useState<(ParsedBackup & { fileName: string }) | null>(null)
+  const [confirmDemo, setConfirmDemo] = useState(false)
+  const hasData = data.transactions.length > 0 || data.investments.length > 0 || data.loans.length > 0 || data.installments.length > 0 || data.committees.length > 0 || data.recurring.length > 0
+
+  const exportXlsx = async () => {
+    setExporting(true)
+    try {
+      const { exportToExcel } = await import('../lib/exportXlsx')
+      const name = await exportToExcel(data)
+      toast({ message: <>Exported <b>{name}</b></> })
+    } catch (err) {
+      console.error(err)
+      toast({ message: 'Export failed. Please try again.' })
+    } finally {
+      setExporting(false)
+    }
+  }
+
+  const backup = () => {
+    const name = `paisa-backup-${todayISO()}.json`
+    downloadFile(name, backupJSON(data), 'application/json')
+    toast({ message: <>Saved <b>{name}</b>. Keep it somewhere safe.</> })
+  }
+
+  const pickFile = async (file: File | undefined) => {
+    if (!file) return
+    try {
+      const parsed = parseBackup(await file.text())
+      setPending({ ...parsed, fileName: file.name })
+    } catch (err) {
+      toast({ message: err instanceof Error ? err.message : 'Could not read that file.' })
+    } finally {
+      if (fileRef.current) fileRef.current.value = ''
+    }
+  }
+
+  const loadDemo = () => {
+    replaceData(buildDemoData(data))
+    setConfirmDemo(false)
+    toast({ message: 'Demo data loaded. Have a look around!' })
+    navigate('/')
+  }
+
+  return (
+    <Section title="Your data" description="Everything lives only in this browser. Back it up now and then.">
+      <div className="divide-y divide-slate-100 dark:divide-slate-800">
+        <DataRow
+          icon={<FileSpreadsheet size={20} />}
+          title="Export to Excel"
+          text="Transactions, Monthly Plan, Category Budget, Investments, Loans, Installments, Committees and Goals."
+          action={
+            <Button variant="secondary" onClick={exportXlsx} disabled={exporting}>
+              <Download size={16} /> {exporting ? 'Exporting…' : 'Export .xlsx'}
+            </Button>
+          }
+        />
+        <DataRow
+          icon={<Download size={20} />}
+          title="Backup"
+          text="Download everything as a JSON file you can restore later or on another device."
+          action={
+            <Button variant="secondary" onClick={backup}>
+              <Download size={16} /> Download backup
+            </Button>
+          }
+        />
+        <DataRow
+          icon={<Upload size={20} />}
+          title="Restore"
+          text="Replace the data on this device with a backup file."
+          action={
+            <>
+              <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => pickFile(e.target.files?.[0])} />
+              <Button variant="secondary" onClick={() => fileRef.current?.click()}>
+                <Upload size={16} /> Choose file
+              </Button>
+            </>
+          }
+        />
+        <DataRow
+          icon={<Sparkles size={20} />}
+          title="Load demo data"
+          text="Six months of sample activity across every screen, to explore or show off the app."
+          action={
+            <Button variant="secondary" onClick={() => setConfirmDemo(true)}>
+              <Sparkles size={16} /> Load demo
+            </Button>
+          }
+        />
+      </div>
+
+      <ConfirmDialog
+        open={!!pending}
+        danger={hasData}
+        title="Restore this backup?"
+        message={
+          pending && (
+            <div className="space-y-2">
+              <p>
+                <b>{pending.fileName}</b>
+                {pending.exportedAt && <> · saved {new Date(pending.exportedAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })}</>}
+              </p>
+              <p>Contains: {summarize(pending.data) || 'settings only'}.</p>
+              {hasData && <p className="font-medium text-rose-600 dark:text-rose-400">This replaces everything currently on this device. Download a backup first if you might need it.</p>}
+            </div>
+          )
+        }
+        confirmLabel="Restore"
+        onCancel={() => setPending(null)}
+        onConfirm={() => {
+          if (pending) replaceData(pending.data)
+          setPending(null)
+          toast({ message: 'Backup restored.' })
+        }}
+      />
+
+      <ConfirmDialog
+        open={confirmDemo}
+        danger={hasData}
+        title="Load demo data?"
+        message={
+          hasData
+            ? 'This replaces your current data with sample data. Download a backup first if you want to keep what you have.'
+            : 'This fills the app with six months of sample transactions, goals, investments, loans, installments, committees and recurring bills. You can reset it any time.'
+        }
+        confirmLabel={hasData ? 'Replace with demo data' : 'Load demo data'}
+        onCancel={() => setConfirmDemo(false)}
+        onConfirm={loadDemo}
+      />
+    </Section>
   )
 }
