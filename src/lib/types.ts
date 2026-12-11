@@ -135,6 +135,8 @@ export interface Asset {
 
 export interface AppMeta {
   lastMethod: PaymentMethod
+  /** Last finished month already checked for the month-end celebration ("YYYY-MM"). */
+  monthEndChecked?: string
 }
 
 export interface AppData {

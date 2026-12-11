@@ -221,7 +221,7 @@ export function Onboarding() {
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <div className="min-h-dvh bg-gradient-to-b from-emerald-50 to-slate-50 px-4 py-8 dark:from-emerald-950/40 dark:to-slate-950">
+    <div className="min-h-dvh bg-gradient-to-b from-emerald-50 to-slate-50 px-4 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] dark:from-emerald-950/40 dark:to-slate-950">
       <div className="mx-auto max-w-xl">
         <div className="mb-8 flex items-center gap-2 font-bold text-slate-900 dark:text-white">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white">

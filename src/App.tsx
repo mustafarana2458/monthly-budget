@@ -1,16 +1,20 @@
-import { useEffect } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
 import { QuickAddProvider } from './components/QuickAdd'
+import { ScreenSkeleton } from './components/ScreenSkeleton'
 import { ToastProvider } from './components/Toast'
-import { BudgetScreen } from './screens/Budget'
-import { HomeScreen } from './screens/Home'
-import { Onboarding } from './screens/Onboarding'
-import { ReportsScreen } from './screens/Reports'
-import { SettingsScreen } from './screens/Settings'
-import { TransactionsScreen } from './screens/Transactions'
-import { WealthScreen } from './screens/Wealth'
+import { UpdatePrompt } from './pwa/UpdatePrompt'
 import { AppProvider, useApp } from './store/AppStore'
+
+// Each screen is its own chunk, loaded on first visit (and precached by the service worker).
+const HomeScreen = lazy(() => import('./screens/Home').then((m) => ({ default: m.HomeScreen })))
+const TransactionsScreen = lazy(() => import('./screens/Transactions').then((m) => ({ default: m.TransactionsScreen })))
+const BudgetScreen = lazy(() => import('./screens/Budget').then((m) => ({ default: m.BudgetScreen })))
+const WealthScreen = lazy(() => import('./screens/Wealth').then((m) => ({ default: m.WealthScreen })))
+const ReportsScreen = lazy(() => import('./screens/Reports').then((m) => ({ default: m.ReportsScreen })))
+const SettingsScreen = lazy(() => import('./screens/Settings').then((m) => ({ default: m.SettingsScreen })))
+const Onboarding = lazy(() => import('./screens/Onboarding').then((m) => ({ default: m.Onboarding })))
 
 function useThemeClass() {
   const theme = useApp().data.settings.theme
@@ -31,12 +35,18 @@ function useThemeClass() {
 function Root() {
   useThemeClass()
   const { data } = useApp()
-  if (!data.settings.onboarded) return <Onboarding />
+  if (!data.settings.onboarded)
+    return (
+      <Suspense fallback={<div className="min-h-dvh bg-slate-50 dark:bg-slate-950" />}>
+        <Onboarding />
+      </Suspense>
+    )
 
   return (
     <ToastProvider>
     <QuickAddProvider>
     <AppShell>
+      <Suspense fallback={<ScreenSkeleton />}>
       <Routes>
         <Route path="/" element={<HomeScreen />} />
         <Route path="/transactions" element={<TransactionsScreen />} />
@@ -46,6 +56,7 @@ function Root() {
         <Route path="/settings" element={<SettingsScreen />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </AppShell>
     </QuickAddProvider>
     </ToastProvider>
@@ -58,6 +69,7 @@ export default function App() {
       <BrowserRouter>
         <Root />
       </BrowserRouter>
+      <UpdatePrompt />
     </AppProvider>
   )
 }

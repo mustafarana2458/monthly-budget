@@ -1,12 +1,16 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowDownLeft, CalendarClock, ChevronLeft, ChevronRight, Flame, Landmark, PiggyBank, Plus, ShoppingBag } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Area, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { AnimatedMoney } from '../components/AnimatedMoney'
+import { MonthEndCard } from '../components/MonthEndCard'
+import { useToast } from '../components/Toast'
 import { useQuickAdd } from '../components/QuickAdd'
 import { Button, Card, cx } from '../components/ui'
 import { netWorth } from '../lib/calc'
+import { celebrate } from '../lib/confetti'
+import { hasMonthEnd, pendingCelebration, previousMonth } from '../lib/monthEnd'
 import { formatMoney, getCurrency } from '../lib/currency'
 import { addMonths, greeting, monthKey, monthLabel, parseISODate } from '../lib/dates'
 import { dueLabel, expenseStreak, monthSummary, smartAlerts, upcomingItems, type Alert, type CategorySpend, type MonthSummary } from '../lib/month'
@@ -44,6 +48,11 @@ export function HomeScreen() {
   const alerts = useMemo(() => smartAlerts(data, s, upcoming), [data, s, upcoming])
   const nw = useMemo(() => netWorth(data), [data])
   const streak = useMemo(() => expenseStreak(data), [data])
+  useMonthEndCelebration()
+
+  // Wrap-up card: for a finished month you're looking at, or for last month during the first week.
+  const wrapMonth =
+    s.status === 'past' ? (hasMonthEnd(data, month) ? month : null) : s.status === 'current' && new Date().getDate() <= 7 && hasMonthEnd(data, previousMonth()) ? previousMonth() : null
 
   const shift = (delta: number) => {
     setDir(delta)
@@ -108,6 +117,8 @@ export function HomeScreen() {
             <HeroCard s={s} />
           </motion.div>
 
+          {wrapMonth && <MonthEndCard month={wrapMonth} />}
+
           {alerts.length > 0 && <AlertStrip alerts={alerts} />}
 
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -135,6 +146,36 @@ export function HomeScreen() {
       </AnimatePresence>
     </div>
   )
+}
+
+// ---------- Month-end celebration ----------
+
+/** Once per month: confetti + a toast if last month ended under budget. */
+function useMonthEndCelebration() {
+  const { data, update } = useApp()
+  const toast = useToast()
+  const done = useRef(false)
+  useEffect(() => {
+    if (done.current) return
+    const pending = pendingCelebration(data)
+    if (!pending) return
+    done.current = true
+    update((d) => ({ ...d, meta: { ...d.meta, monthEndChecked: pending.month } }))
+    const st = pending.stats
+    if (!st) return
+    // No cleanup: marking the month as checked re-runs this effect, which must not cancel the burst.
+    window.setTimeout(() => {
+      celebrate()
+      toast({
+        message: (
+          <>
+            🎉 {monthLabel(st.month).split(' ')[0]} ended <b>{formatMoney(Math.round(st.under), data.settings.currency, { maxDecimals: 0 })}</b> under budget!
+          </>
+        ),
+        duration: 7000,
+      })
+    }, 600)
+  }, [data, update, toast])
 }
 
 // ---------- Hero: left to spend ----------

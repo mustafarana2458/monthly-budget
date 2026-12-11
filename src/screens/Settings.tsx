@@ -1,4 +1,4 @@
-import { Check, Download, FileSpreadsheet, Monitor, Moon, Pencil, Plus, Sparkles, Sun, Trash2, Upload } from 'lucide-react'
+import { Check, Download, FileSpreadsheet, Monitor, Moon, Pencil, Plus, Share, Smartphone, Sparkles, SquarePlus, Sun, Trash2, Upload } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useToast } from '../components/Toast'
@@ -9,6 +9,7 @@ import { COLOR_PALETTE, EMOJI_CHOICES, isFallbackCategory } from '../lib/default
 import { buildDemoData } from '../lib/demo'
 import { backupJSON, parseBackup, type ParsedBackup } from '../lib/storage'
 import type { AppData, Category, CategoryKind, ThemeMode } from '../lib/types'
+import { useInstall } from '../pwa/install'
 import { useApp } from '../store/AppStore'
 
 function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
@@ -32,6 +33,8 @@ export function SettingsScreen() {
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Settings</h1>
         <p className="text-sm text-slate-500 dark:text-slate-400">Changes save automatically on this device.</p>
       </header>
+
+      <InstallSection />
 
       <Section title="Profile">
         <Field label="Name">
@@ -483,6 +486,45 @@ function DataSection() {
         onCancel={() => setConfirmDemo(false)}
         onConfirm={loadDemo}
       />
+    </Section>
+  )
+}
+
+// ---------- Install as an app ----------
+
+function InstallSection() {
+  const { state, install } = useInstall()
+  const toast = useToast()
+  if (state === 'installed') return null
+
+  return (
+    <Section title="Install Paisa" description="Add Paisa to your home screen: it opens full screen and works offline.">
+      {state === 'available' && (
+        <Button
+          onClick={async () => {
+            if (await install()) toast({ message: 'Paisa is installed. Find it on your home screen.' })
+          }}
+        >
+          <Smartphone size={16} /> Install app
+        </Button>
+      )}
+      {state === 'ios' && (
+        <ol className="space-y-2 text-sm text-slate-700 dark:text-slate-300">
+          <li className="flex items-center gap-2">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">1</span>
+            Tap <Share size={16} className="inline text-sky-600 dark:text-sky-400" aria-label="Share" /> <b>Share</b> in Safari's toolbar.
+          </li>
+          <li className="flex items-center gap-2">
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">2</span>
+            Choose <SquarePlus size={16} className="inline" aria-hidden /> <b>Add to Home Screen</b>, then <b>Add</b>.
+          </li>
+        </ol>
+      )}
+      {state === 'unsupported' && (
+        <p className="text-sm text-slate-600 dark:text-slate-300">
+          Open Paisa in <b>Chrome</b> on Android (menu ⋮ → <b>Install app</b>) or <b>Safari</b> on iPhone (Share → <b>Add to Home Screen</b>). On a computer, use the install icon in Chrome or Edge's address bar.
+        </p>
+      )}
     </Section>
   )
 }
