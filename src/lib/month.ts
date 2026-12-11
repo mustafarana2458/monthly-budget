@@ -3,7 +3,7 @@
 import { committeeCalc, installmentCalc } from './calc'
 import { formatMoney } from './currency'
 import { FALLBACK_CATEGORY_ID } from './defaults'
-import { daysInMonth, monthKey, monthLabel, parseISODate, toISODate, todayISO } from './dates'
+import { daysBetween, daysInMonth, monthKey, monthLabel, parseISODate, toISODate, todayISO } from './dates'
 import { TX_META } from './txMeta'
 import type { AppData, Category, Transaction } from './types'
 
@@ -135,7 +135,7 @@ export function expenseStreak(data: AppData, now = new Date()): number {
 
 export interface DueItem {
   id: string
-  kind: 'recurring' | 'installment' | 'committee' | 'loan'
+  kind: 'recurring' | 'installment' | 'committee' | 'loan' | 'insurance'
   title: string
   subtitle: string
   emoji: string
@@ -145,9 +145,7 @@ export interface DueItem {
   direction: 'in' | 'out'
 }
 
-export function daysBetween(from: string, to: string): number {
-  return Math.round((parseISODate(to).getTime() - parseISODate(from).getTime()) / 86_400_000)
-}
+export { daysBetween }
 
 /** Bills, installments, committee and loan payments due within `withinDays` (overdue ones included). */
 export function upcomingItems(data: AppData, withinDays = 7, today = todayISO()): DueItem[] {
@@ -191,6 +189,10 @@ export function upcomingItems(data: AppData, withinDays = 7, today = todayISO())
       date: l.nextDueDate,
       direction: taken ? 'out' : 'in',
     })
+  }
+  for (const p of data.insurance) {
+    if (p.status !== 'active' || !p.nextDueDate || p.premium <= 0) continue
+    push({ id: `ins-${p.id}`, kind: 'insurance', title: p.name, subtitle: 'Insurance premium', emoji: '🛡️', amount: p.premium, date: p.nextDueDate, direction: 'out' })
   }
   return items.sort((a, b) => a.date.localeCompare(b.date))
 }

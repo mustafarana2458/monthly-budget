@@ -6,6 +6,7 @@ import { Area, CartesianGrid, Cell, ComposedChart, Line, Pie, PieChart, Responsi
 import { AnimatedMoney } from '../components/AnimatedMoney'
 import { MonthEndCard } from '../components/MonthEndCard'
 import { useToast } from '../components/Toast'
+import { RemindersCard } from '../reminders/ui'
 import { useQuickAdd } from '../components/QuickAdd'
 import { Button, Card, cx } from '../components/ui'
 import { netWorth } from '../lib/calc'
@@ -141,7 +142,10 @@ export function HomeScreen() {
 
           <DailyChart s={s} />
 
-          <UpcomingCard />
+          <div className="grid gap-4 lg:grid-cols-2">
+            <RemindersCard />
+            <UpcomingCard />
+          </div>
         </motion.div>
       </AnimatePresence>
     </div>

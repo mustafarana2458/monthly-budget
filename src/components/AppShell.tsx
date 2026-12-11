@@ -2,6 +2,7 @@ import { motion } from 'framer-motion'
 import { AlertTriangle, BarChart3, Home, PiggyBank, Plus, ReceiptText, Settings, Target, Wallet, X } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
+import { ReminderBell } from '../reminders/ui'
 import { useApp } from '../store/AppStore'
 import { useQuickAdd } from './QuickAdd'
 import { cx } from './ui'
@@ -24,7 +25,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="min-h-dvh bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 hidden w-64 flex-col border-r border-slate-200 bg-white px-4 py-6 md:flex dark:border-slate-800 dark:bg-slate-900">
-        <Brand />
+        <div className="flex items-center justify-between">
+          <Brand />
+          <ReminderBell />
+        </div>
         <nav className="mt-8 space-y-1">
           {NAV.map(({ to, label, icon: Icon }) => (
             <NavLink
@@ -50,9 +54,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Mobile header */}
       <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200/70 bg-slate-50/80 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-lg md:hidden dark:border-slate-800/70 dark:bg-slate-950/80">
         <Brand />
-        <NavLink to="/settings" className="rounded-full p-2 text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-800" aria-label="Settings">
-          <Settings size={20} />
-        </NavLink>
+        <div className="flex items-center gap-1">
+          <ReminderBell />
+          <NavLink to="/settings" className="rounded-full p-2 text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-800" aria-label="Settings">
+            <Settings size={20} />
+          </NavLink>
+        </div>
       </header>
 
       <main className="pb-28 md:pb-10 md:pl-64">

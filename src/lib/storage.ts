@@ -1,8 +1,9 @@
 // The only module that touches localStorage. Every read/write is wrapped in try/catch
 // so a full, blocked or corrupted storage never crashes the app.
 
-import { DATA_VERSION, DEFAULT_INCOME_CATEGORIES, createInitialData, emergencyGoal } from './defaults'
-import type { AppData, Category } from './types'
+import { committeeDefaultEnd, committeeDueDay } from './calc'
+import { DATA_VERSION, DEFAULT_CATEGORIES, DEFAULT_INCOME_CATEGORIES, GYM_CATEGORY_ID, createInitialData, emergencyGoal } from './defaults'
+import type { AppData, Category, Committee } from './types'
 
 export const STORAGE_KEY = 'paisa:data'
 
@@ -47,13 +48,48 @@ export function saveData(data: AppData): boolean {
   }
 }
 
+/** Removes the app data and everything else Paisa keeps on this device (lock, reminder log). */
 export function clearData(): boolean {
   try {
-    localStorage.removeItem(STORAGE_KEY)
+    const keys: string[] = []
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)
+      if (k && k.startsWith('paisa:') && !k.startsWith(`${STORAGE_KEY}:corrupt:`)) keys.push(k)
+    }
+    keys.forEach((k) => localStorage.removeItem(k))
     return true
   } catch (err) {
     console.error('[storage] could not clear data', err)
     return false
+  }
+}
+
+/** Small side records (lock settings, reminder log) under their own keys. */
+export function loadJSON<T>(key: string): T | null {
+  try {
+    const raw = localStorage.getItem(key)
+    return raw ? (JSON.parse(raw) as T) : null
+  } catch (err) {
+    console.error(`[storage] could not read ${key}`, err)
+    return null
+  }
+}
+
+export function saveJSON(key: string, value: unknown): boolean {
+  try {
+    localStorage.setItem(key, JSON.stringify(value))
+    return true
+  } catch (err) {
+    console.error(`[storage] could not save ${key}`, err)
+    return false
+  }
+}
+
+export function removeKey(key: string) {
+  try {
+    localStorage.removeItem(key)
+  } catch {
+    /* ignore */
   }
 }
 
@@ -78,6 +114,18 @@ export function migrate(input: unknown): AppData {
     categories = [...categories, ...DEFAULT_INCOME_CATEGORIES.filter((c) => !ids.has(c.id)).map((c) => ({ ...c }))]
   }
 
+  // v2 -> v3: new default "Gym / Fitness" category (skipped if the user already made one),
+  // committees gain a payment due day and an end date, and an Insurance register is added.
+  if (version < 3 && !categories.some((c) => c.id === GYM_CATEGORY_ID || (c.kind === 'expense' && /\bgym\b/i.test(c.name)))) {
+    const gym = DEFAULT_CATEGORIES.find((c) => c.id === GYM_CATEGORY_ID)
+    if (gym) categories = [...categories, { ...gym }]
+  }
+  const committees = arr<Committee>(input.committees, []).map((c) => {
+    if (!isObj(c)) return c
+    const dueDay = committeeDueDay(c)
+    return { ...c, dueDay, endDate: c.endDate || (c.startDate ? committeeDefaultEnd({ ...c, dueDay }) : '') }
+  })
+
   const settings = { ...base.settings, ...(isObj(input.settings) ? input.settings : {}) }
   const goals = arr(input.goals, base.goals)
   const hasEmergency = goals.some((g) => isObj(g) && (g as { builtIn?: string }).builtIn === 'emergency')
@@ -94,7 +142,8 @@ export function migrate(input: unknown): AppData {
     investments: arr(input.investments, []),
     loans: arr(input.loans, []),
     installments: arr(input.installments, []),
-    committees: arr(input.committees, []),
+    committees,
+    insurance: arr(input.insurance, []),
     assets: arr(input.assets, []),
     meta: { ...base.meta, ...(isObj(input.meta) ? input.meta : {}) },
   }

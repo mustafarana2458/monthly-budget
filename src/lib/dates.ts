@@ -45,3 +45,13 @@ export function greeting(now = new Date()): string {
   if (h < 17) return 'Good afternoon'
   return 'Good evening'
 }
+
+export function addDays(date: string, days: number): string {
+  const d = parseISODate(date)
+  return toISODate(new Date(d.getFullYear(), d.getMonth(), d.getDate() + days))
+}
+
+/** Whole days from `from` to `to` (negative if `to` is earlier). */
+export function daysBetween(from: string, to: string): number {
+  return Math.round((parseISODate(to).getTime() - parseISODate(from).getTime()) / 86_400_000)
+}

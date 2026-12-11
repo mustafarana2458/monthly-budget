@@ -1,6 +1,6 @@
 import type { AppData, Bucket, Category, SavingsGoal, Settings } from './types'
 
-export const DATA_VERSION = 2
+export const DATA_VERSION = 3
 
 export const DEFAULT_BUCKETS: Bucket[] = [
   { id: 'needs', name: 'Needs', percent: 50, color: '#10b981' },
@@ -13,6 +13,8 @@ export const DEFAULT_BUCKETS: Bucket[] = [
 /** Categories used as the fallback when another category is deleted. They cannot be deleted. */
 export const FALLBACK_CATEGORY_ID = 'other'
 export const FALLBACK_INCOME_CATEGORY_ID = 'other-income'
+/** Added in data v3; existing users get it through the migration. */
+export const GYM_CATEGORY_ID = 'gym'
 export const isFallbackCategory = (id: string) => id === FALLBACK_CATEGORY_ID || id === FALLBACK_INCOME_CATEGORY_ID
 
 const cat = (id: string, name: string, emoji: string, color: string, bucketId: string): Category => ({
@@ -49,6 +51,7 @@ export const DEFAULT_CATEGORIES: Category[] = [
   cat('shopping', 'Shopping', '🛍️', '#ec4899', 'wants'),
   cat('entertainment', 'Entertainment', '🎬', '#a855f7', 'wants'),
   cat('family', 'Family/Gifts', '🎁', '#d946ef', 'wants'),
+  cat(GYM_CATEGORY_ID, 'Gym / Fitness', '🏋️', '#84cc16', 'wants'),
   cat('insurance', 'Insurance', '🛡️', '#14b8a6', 'needs'),
   cat(FALLBACK_CATEGORY_ID, 'Other', '📦', '#64748b', 'wants'),
 ]
@@ -135,6 +138,7 @@ export function createInitialData(): AppData {
     loans: [],
     installments: [],
     committees: [],
+    insurance: [],
     assets: [],
     meta: { lastMethod: 'Cash' },
   }

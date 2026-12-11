@@ -8,7 +8,8 @@ import { formatMoney } from '../../lib/currency'
 import { parseISODate, todayISO } from '../../lib/dates'
 import { uid } from '../../lib/id'
 import { daysBetween, dueLabel } from '../../lib/month'
-import type { Loan, LoanDirection, LoanStatus, PaymentMethod } from '../../lib/types'
+import type { Loan, LoanDirection, LoanStatus, PaymentMethod, ReminderOffset } from '../../lib/types'
+import { ReminderPicker } from '../../reminders/ui'
 import { recordLoanPayment } from '../../lib/wealth'
 import { useApp } from '../../store/AppStore'
 
@@ -146,6 +147,7 @@ function LoanForm({ loan, onDone }: { loan: Loan | null; onDone: () => void }) {
   const [nextDue, setNextDue] = useState(loan?.nextDueDate ?? '')
   const [status, setStatus] = useState<LoanStatus>(loan?.status ?? 'active')
   const [cashMoved, setCashMoved] = useState(loan ? !!loan.cashMoved : true)
+  const [reminder, setReminder] = useState<ReminderOffset | null>(loan?.reminder ?? null)
   const valid = party.trim().length > 0 && principal > 0 && repaid <= principal
 
   return (
@@ -154,7 +156,7 @@ function LoanForm({ loan, onDone }: { loan: Loan | null; onDone: () => void }) {
       onSubmit={(e) => {
         e.preventDefault()
         if (!valid) return
-        saveItem('loans', { id: loan?.id ?? uid(), party: party.trim(), direction, date, principal, repaid, monthlyPayment: monthly, nextDueDate: nextDue || null, status, cashMoved })
+        saveItem('loans', { id: loan?.id ?? uid(), party: party.trim(), direction, date, principal, repaid, monthlyPayment: monthly, nextDueDate: nextDue || null, status, cashMoved, reminder })
         onDone()
       }}
     >
@@ -205,6 +207,7 @@ function LoanForm({ loan, onDone }: { loan: Loan | null; onDone: () => void }) {
       <p className="rounded-2xl bg-slate-50 p-3 text-sm dark:bg-slate-800/60">
         Outstanding: <b>{formatMoney(status === 'closed' ? 0 : Math.max(0, principal - repaid), currency)}</b>
       </p>
+      <ReminderPicker value={reminder} onChange={setReminder} />
       <FormActions onCancel={onDone} submitLabel={loan ? 'Save loan' : 'Add loan'} disabled={!valid} />
     </form>
   )

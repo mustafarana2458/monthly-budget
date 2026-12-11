@@ -54,6 +54,10 @@ export interface Transaction {
 export const FREQUENCIES = ['monthly', 'quarterly', 'half-yearly', 'yearly'] as const
 export type Frequency = (typeof FREQUENCIES)[number]
 
+/** Reminder: how many days before the due date to remind (0 = on the day). null/undefined = off. */
+export const REMINDER_OFFSETS = [0, 1, 3, 7] as const
+export type ReminderOffset = (typeof REMINDER_OFFSETS)[number]
+
 export interface RecurringItem {
   id: string
   name: string
@@ -63,6 +67,7 @@ export interface RecurringItem {
   frequency: Frequency
   nextDueDate: string
   method: PaymentMethod
+  reminder?: ReminderOffset | null
 }
 
 export interface SavingsGoal {
@@ -103,6 +108,7 @@ export interface Loan {
   status: LoanStatus
   /** The principal moved through cash in this app (lent out of / borrowed into cash). Off = already in the opening balance. */
   cashMoved?: boolean
+  reminder?: ReminderOffset | null
 }
 
 export interface Installment {
@@ -113,6 +119,7 @@ export interface Installment {
   count: number // number of installments
   paid: number // installments paid so far
   startDate: string // due date of the first installment
+  reminder?: ReminderOffset | null
 }
 
 export interface Committee {
@@ -120,11 +127,38 @@ export interface Committee {
   name: string
   monthlyContribution: number
   members: number // also the number of months
-  startDate: string
+  startDate: string // the committee's first month (payment 1 falls in this month, on dueDay)
+  /** Last payment date: start month + (members − 1) months on dueDay by default, editable. */
+  endDate: string
+  /** Day of the month each payment is due (1–31, clamped to short months). */
+  dueDay: number
   myTurnMonth: number // 1-based month index in which I receive the pot
   paidMonths: number
   /** Set when I've received the pot (moves it from Savings into Cash, see netWorth). */
   potReceivedDate?: string | null
+  reminder?: ReminderOffset | null
+}
+
+export const INSURANCE_TYPES = ['Life', 'Health', 'Car', 'Home', 'Takaful', 'Other'] as const
+export type InsuranceType = (typeof INSURANCE_TYPES)[number]
+export type InsuranceStatus = 'active' | 'lapsed' | 'matured'
+
+export interface InsurancePolicy {
+  id: string
+  name: string
+  insurer: string
+  policyNumber: string
+  type: InsuranceType
+  coverage: number
+  premium: number
+  frequency: Frequency
+  startDate: string
+  /** Next premium or renewal date */
+  nextDueDate: string | null
+  nominee: string
+  status: InsuranceStatus
+  notes: string
+  reminder?: ReminderOffset | null
 }
 
 export interface Asset {
@@ -153,6 +187,7 @@ export interface AppData {
   loans: Loan[]
   installments: Installment[]
   committees: Committee[]
+  insurance: InsurancePolicy[]
   assets: Asset[]
   meta: AppMeta
 }

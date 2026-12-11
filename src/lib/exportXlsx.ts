@@ -1,6 +1,6 @@
 // Excel export. Imported on demand (see Reports/Settings) so SheetJS stays out of the main bundle.
 // Sheets mirror the original planner: Transactions, Monthly Plan, Category Budget, Investments,
-// Loans, Installments, Committees, Goals. Numbers stay numbers and dates stay real dates.
+// Loans, Installments, Committees, Insurance, Goals. Numbers stay numbers and dates stay real dates.
 
 import * as XLSX from 'xlsx'
 import { committeeCalc, installmentCalc, investmentCalc, loanOutstanding } from './calc'
@@ -9,6 +9,7 @@ import { limitFor } from './month'
 import { reportYears, yearReport } from './reports'
 import { TX_META } from './txMeta'
 import type { AppData } from './types'
+import { FREQUENCY_LABEL, FREQUENCY_MONTHS } from './wealth'
 
 type Cell = string | number | null
 type Kind = 'text' | 'money' | 'num' | 'pct' | 'date'
@@ -147,13 +148,33 @@ export function buildWorkbook(data: AppData): XLSX.WorkBook {
   XLSX.utils.book_append_sheet(
     wb,
     sheet(
-      [{ header: 'Committee Name', width: 22 }, { header: 'Start Date', kind: 'date' }, m('Monthly Contribution'), { header: 'Members / Months', kind: 'num' }, m('Total Pot'), { header: 'Your Turn Month', kind: 'num' }, { header: 'Your Turn Date', kind: 'date' }, { header: 'Paid Months', kind: 'num' }, m('Amount Paid'), m('Remaining Contributions'), { header: 'Pot Received', kind: 'date' }, { header: 'Status' }],
+      [
+        { header: 'Committee Name', width: 22 }, { header: 'Start Date', kind: 'date' }, { header: 'End Date', kind: 'date' }, { header: 'Due Day', kind: 'num' }, m('Monthly Contribution'),
+        { header: 'Members / Months', kind: 'num' }, m('Total Pot'), { header: 'Your Turn Month', kind: 'num' }, { header: 'Your Turn Date', kind: 'date' }, { header: 'Paid Months', kind: 'num' },
+        { header: 'Remaining Months', kind: 'num' }, m('Amount Paid'), m('Remaining Contributions'), { header: 'Next Payment', kind: 'date' }, { header: 'Pot Received', kind: 'date' }, { header: 'Status' },
+      ],
       data.committees.map((c) => {
         const k = committeeCalc(c)
-        return [c.name, date(c.startDate), c.monthlyContribution, c.members, k.totalPot, c.myTurnMonth, date(k.myTurnDate), c.paidMonths, k.amountPaid, k.remaining, date(c.potReceivedDate), c.paidMonths >= c.members ? 'Completed' : 'Active']
+        return [c.name, date(c.startDate), date(k.endDate), c.dueDay, c.monthlyContribution, c.members, k.totalPot, c.myTurnMonth, date(k.myTurnDate), c.paidMonths, k.remainingMonths, k.amountPaid, k.remaining, date(k.nextDue), date(c.potReceivedDate), c.paidMonths >= c.members ? 'Completed' : 'Active']
       }),
     ),
     'Committees',
+  )
+
+  // Insurance
+  XLSX.utils.book_append_sheet(
+    wb,
+    sheet(
+      [
+        { header: 'Policy', width: 24 }, { header: 'Insurer', width: 18 }, { header: 'Policy No.', width: 16 }, { header: 'Type' }, m('Coverage Amount'), m('Premium'), { header: 'Frequency' },
+        m('Yearly Premium'), { header: 'Start Date', kind: 'date' }, { header: 'Next Premium / Renewal', kind: 'date' }, { header: 'Nominee', width: 16 }, { header: 'Status' }, { header: 'Notes', width: 36 },
+      ],
+      data.insurance.map((p) => [
+        p.name, p.insurer, p.policyNumber, p.type, p.coverage, p.premium, FREQUENCY_LABEL[p.frequency],
+        p.premium * (12 / FREQUENCY_MONTHS[p.frequency]), date(p.startDate), date(p.nextDueDate), p.nominee, p.status[0].toUpperCase() + p.status.slice(1), p.notes,
+      ]),
+    ),
+    'Insurance',
   )
 
   // Goals

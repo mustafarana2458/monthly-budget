@@ -1,10 +1,13 @@
-import { Suspense, lazy, useEffect } from 'react'
+import { Suspense, lazy, useEffect, type ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AppShell } from './components/AppShell'
 import { QuickAddProvider } from './components/QuickAdd'
 import { ScreenSkeleton } from './components/ScreenSkeleton'
 import { ToastProvider } from './components/Toast'
+import { LockProvider, useLock } from './lock/LockProvider'
+import { LockScreen } from './lock/LockScreen'
 import { UpdatePrompt } from './pwa/UpdatePrompt'
+import { DueNotifier } from './reminders/ui'
 import { AppProvider, useApp } from './store/AppStore'
 
 // Each screen is its own chunk, loaded on first visit (and precached by the service worker).
@@ -63,13 +66,32 @@ function Root() {
   )
 }
 
+/** While locked: the app stays mounted (nothing is lost) but is blurred, inert and covered. */
+function LockGate({ children }: { children: ReactNode }) {
+  const { locked } = useLock()
+  const onboarded = useApp().data.settings.onboarded
+  return (
+    <>
+      <div inert={locked} aria-hidden={locked || undefined} className={locked ? 'pointer-events-none select-none blur-2xl' : undefined}>
+        {children}
+      </div>
+      {locked && <LockScreen />}
+      <DueNotifier enabled={!locked && onboarded} />
+    </>
+  )
+}
+
 export default function App() {
   return (
     <AppProvider>
-      <BrowserRouter>
-        <Root />
-      </BrowserRouter>
-      <UpdatePrompt />
+      <LockProvider>
+        <LockGate>
+          <BrowserRouter>
+            <Root />
+          </BrowserRouter>
+        </LockGate>
+        <UpdatePrompt />
+      </LockProvider>
     </AppProvider>
   )
 }

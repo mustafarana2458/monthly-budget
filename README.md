@@ -25,6 +25,10 @@ Import the GitHub repo in Vercel. `vercel.json` already sets the Vite build (`np
 
 Installing needs HTTPS, so test it on the deployed site (localhost also works on a computer).
 
+## Security note
+
+The app lock hides Paisa's screens (PIN, fingerprint / Face ID, blur in the app switcher). Data in browser storage is not encrypted, so the phone's own screen lock still matters. A forgotten PIN can only be cleared by resetting all data, so keep a backup file.
+
 ## Structure
 
 - `src/lib/types.ts`: data model
@@ -39,5 +43,7 @@ Installing needs HTTPS, so test it on the deployed site (localhost also works on
 - `src/store/AppStore.tsx`: app state + actions
 - `src/components/QuickAdd.tsx`: the + button sheet (add/edit transactions)
 - `src/pwa/`: install helper and update prompt
+- `src/lock/`: app lock (PBKDF2 PIN hash, WebAuthn fingerprint / Face ID, lock screen). Lock settings live under their own storage key and are not part of backups
+- `src/reminders/`: reminder model, `.ics` calendar export and delivery channels (browser notifications today; add a server push channel by implementing `ReminderChannel`)
 - `src/screens/`: Onboarding, Home, Transactions, Budget, Goals & Wealth, Reports, Settings (each lazy-loaded)
 - `public/`: icons (`pwa-*.png`, `maskable-512x512.png`, `apple-touch-icon.png`, favicons)

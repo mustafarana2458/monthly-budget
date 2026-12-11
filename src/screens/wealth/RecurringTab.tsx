@@ -7,7 +7,8 @@ import { parseISODate, todayISO } from '../../lib/dates'
 import { uid } from '../../lib/id'
 import { daysBetween, dueLabel } from '../../lib/month'
 import { TX_META } from '../../lib/txMeta'
-import { FREQUENCIES, TX_TYPES, type Frequency, type PaymentMethod, type RecurringItem, type TxType } from '../../lib/types'
+import { FREQUENCIES, TX_TYPES, type Frequency, type PaymentMethod, type RecurringItem, type ReminderOffset, type TxType } from '../../lib/types'
+import { ReminderPicker } from '../../reminders/ui'
 import { FREQUENCY_LABEL, markRecurringPaid } from '../../lib/wealth'
 import { useApp } from '../../store/AppStore'
 
@@ -99,6 +100,7 @@ function RecurringForm({ item, onDone }: { item: RecurringItem | null; onDone: (
   const [frequency, setFrequency] = useState<Frequency>(item?.frequency ?? 'monthly')
   const [nextDue, setNextDue] = useState(item?.nextDueDate ?? todayISO())
   const [method, setMethod] = useState<PaymentMethod>(item?.method ?? data.meta.lastMethod)
+  const [reminder, setReminder] = useState<ReminderOffset | null>(item?.reminder ?? null)
   const catKind = type === 'expense' || type === 'income' ? type : null
   const cats = data.categories.filter((c) => c.kind === catKind)
   const valid = name.trim().length > 0 && amount > 0 && !!nextDue && (!catKind || !!categoryId)
@@ -109,7 +111,7 @@ function RecurringForm({ item, onDone }: { item: RecurringItem | null; onDone: (
       onSubmit={(e) => {
         e.preventDefault()
         if (!valid) return
-        saveItem('recurring', { id: item?.id ?? uid(), name: name.trim(), type, categoryId: catKind ? categoryId : null, amount, frequency, nextDueDate: nextDue, method })
+        saveItem('recurring', { id: item?.id ?? uid(), name: name.trim(), type, categoryId: catKind ? categoryId : null, amount, frequency, nextDueDate: nextDue, method, reminder })
         onDone()
       }}
     >
@@ -156,6 +158,7 @@ function RecurringForm({ item, onDone }: { item: RecurringItem | null; onDone: (
         <span className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">Paid with</span>
         <MethodPicker value={method} onChange={setMethod} />
       </div>
+      <ReminderPicker value={reminder} onChange={setReminder} />
       <FormActions onCancel={onDone} submitLabel={item ? 'Save' : 'Add recurring'} disabled={!valid} />
     </form>
   )

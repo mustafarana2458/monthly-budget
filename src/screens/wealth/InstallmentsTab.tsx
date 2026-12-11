@@ -8,7 +8,8 @@ import { formatMoney } from '../../lib/currency'
 import { parseISODate, todayISO } from '../../lib/dates'
 import { uid } from '../../lib/id'
 import { daysBetween, dueLabel } from '../../lib/month'
-import type { Installment } from '../../lib/types'
+import type { Installment, ReminderOffset } from '../../lib/types'
+import { ReminderPicker } from '../../reminders/ui'
 import { payInstallment } from '../../lib/wealth'
 import { useApp } from '../../store/AppStore'
 
@@ -103,7 +104,8 @@ function InstallmentForm({ item, onDone }: { item: Installment | null; onDone: (
   const [count, setCount] = useState(item?.count ?? 12)
   const [paid, setPaid] = useState(item?.paid ?? 0)
   const [start, setStart] = useState(item?.startDate ?? todayISO())
-  const draft: Installment = { id: item?.id ?? uid(), item: name.trim(), totalAmount: total, downPayment: down, count: Math.round(count), paid: Math.round(paid), startDate: start }
+  const [reminder, setReminder] = useState<ReminderOffset | null>(item?.reminder ?? null)
+  const draft: Installment = { id: item?.id ?? uid(), item: name.trim(), totalAmount: total, downPayment: down, count: Math.round(count), paid: Math.round(paid), startDate: start, reminder }
   const c = installmentCalc(draft)
   const valid = draft.item.length > 0 && total > 0 && down <= total && draft.count >= 1 && draft.paid <= draft.count && !!start
 
@@ -142,6 +144,7 @@ function InstallmentForm({ item, onDone }: { item: Installment | null; onDone: (
         <KV label="Balance">{formatMoney(Math.round(c.balance), currency)}</KV>
         <KV label="Next due">{c.nextDue ? parseISODate(c.nextDue).toLocaleDateString('en-US', { day: 'numeric', month: 'short' }) : '—'}</KV>
       </div>
+      <ReminderPicker value={reminder} onChange={setReminder} />
       <FormActions onCancel={onDone} submitLabel={item ? 'Save' : 'Add installment'} disabled={!valid} />
     </form>
   )

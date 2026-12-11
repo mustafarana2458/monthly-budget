@@ -3,6 +3,7 @@
 
 import { formatMoney } from './currency'
 import { monthLabel } from './dates'
+import { downloadBlob } from './download'
 import type { MonthEndStats } from './monthEnd'
 
 const W = 1080
@@ -143,13 +144,6 @@ export async function shareOrDownload(blob: Blob, fileName: string, text: string
       // fall through to download
     }
   }
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = fileName
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
+  downloadBlob(blob, fileName)
   return 'downloaded'
 }

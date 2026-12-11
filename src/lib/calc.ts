@@ -1,6 +1,6 @@
 // Auto-calculated fields from the data model (same formulas as the Excel planner).
 
-import { addMonths } from './dates'
+import { addMonths, daysInMonth } from './dates'
 import type { AppData, Bucket, Committee, Installment, Investment, Loan } from './types'
 
 export const bucketTotal = (buckets: Bucket[]) => buckets.reduce((s, b) => s + (Number(b.percent) || 0), 0)
@@ -27,15 +27,32 @@ export function installmentCalc(i: Installment) {
   return { installmentAmount, remainingCount, balance, nextDue }
 }
 
+/** Due day of a committee, falling back to the start date's day for data saved before v3. */
+export const committeeDueDay = (c: Pick<Committee, 'dueDay' | 'startDate'>) => c.dueDay || (c.startDate ? Number(c.startDate.slice(8, 10)) : 1) || 1
+
+/** Date of payment number `index` (0-based): start month + index months, on the due day (clamped). */
+export function committeePaymentDate(c: Pick<Committee, 'dueDay' | 'startDate'>, index: number): string {
+  const first = addMonths(`${c.startDate.slice(0, 7)}-01`, index)
+  const [y, m] = first.split('-').map(Number)
+  const day = Math.min(committeeDueDay(c), daysInMonth(y, m - 1))
+  return `${first.slice(0, 7)}-${String(day).padStart(2, '0')}`
+}
+
+/** Default end date: the last (members-th) payment. */
+export const committeeDefaultEnd = (c: Pick<Committee, 'dueDay' | 'startDate' | 'members'>) => committeePaymentDate(c, Math.max(0, c.members - 1))
+
 export function committeeCalc(c: Committee, today = new Date()) {
   const totalPot = c.monthlyContribution * c.members
   const amountPaid = c.monthlyContribution * c.paidMonths
   const remaining = Math.max(0, totalPot - amountPaid)
-  const myTurnDate = c.startDate ? addMonths(c.startDate, c.myTurnMonth - 1) : null
+  const remainingMonths = Math.max(0, c.members - c.paidMonths)
+  const valid = !!c.startDate
+  const myTurnDate = valid ? committeePaymentDate(c, c.myTurnMonth - 1) : null
   const ym = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`
   const isMyTurn = !!myTurnDate && myTurnDate.slice(0, 7) === ym
-  const nextDue = c.paidMonths < c.members && c.startDate ? addMonths(c.startDate, c.paidMonths) : null
-  return { totalPot, amountPaid, remaining, myTurnDate, isMyTurn, nextDue }
+  const nextDue = remainingMonths > 0 && valid ? committeePaymentDate(c, c.paidMonths) : null
+  const endDate = c.endDate || (valid ? committeeDefaultEnd(c) : null)
+  return { totalPot, amountPaid, remaining, remainingMonths, myTurnDate, isMyTurn, nextDue, endDate }
 }
 
 /** Net cash moved by transactions (up to and including `asOf`, if given): income in, everything else out. */

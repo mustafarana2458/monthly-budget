@@ -6,7 +6,8 @@
 import { addMonths, daysInMonth, parseISODate, toISODate, todayISO } from './dates'
 import { createInitialData, emergencyGoal } from './defaults'
 import { uid } from './id'
-import type { AppData, Committee, Installment, Investment, Loan, PaymentMethod, RecurringItem, SavingsGoal, Transaction, TxType } from './types'
+import { committeeDefaultEnd } from './calc'
+import type { AppData, Committee, InsurancePolicy, Installment, Investment, Loan, PaymentMethod, RecurringItem, SavingsGoal, Transaction, TxType } from './types'
 
 /** Small deterministic PRNG so the demo looks the same every time it is loaded on a given day. */
 function rng(seed: number) {
@@ -36,6 +37,8 @@ const LIMITS: Record<string, number> = {
   entertainment: 4000,
   family: 6000,
   other: 3000,
+  gym: 4000,
+  insurance: 5000,
 }
 
 export function buildDemoData(current: AppData): AppData {
@@ -60,12 +63,13 @@ export function buildDemoData(current: AppData): AppData {
   }
 
   // Registers created up front; their progress is filled in from the transactions below.
-  const phone: Installment = { id: uid(), item: 'Smartphone', totalAmount: 120000, downPayment: 20000, count: 12, paid: 0, startDate: dayOf(-MONTHS_BACK, 5) }
-  const fridge: Installment = { id: uid(), item: 'Refrigerator', totalAmount: 90000, downPayment: 15000, count: 6, paid: 0, startDate: dayOf(-2, 14) }
-  const office: Committee = { id: uid(), name: 'Office committee', monthlyContribution: 10000, members: 10, startDate: dayOf(-MONTHS_BACK, 1), myTurnMonth: MONTHS_BACK + 1, paidMonths: 0, potReceivedDate: null }
-  const family: Committee = { id: uid(), name: 'Family BC', monthlyContribution: 5000, members: 8, startDate: dayOf(-3, 3), myTurnMonth: 8, paidMonths: 0, potReceivedDate: null }
+  const phone: Installment = { id: uid(), item: 'Smartphone', totalAmount: 120000, downPayment: 20000, count: 12, paid: 0, startDate: dayOf(-MONTHS_BACK, 5), reminder: 1 }
+  const fridge: Installment = { id: uid(), item: 'Refrigerator', totalAmount: 90000, downPayment: 15000, count: 6, paid: 0, startDate: dayOf(-2, 14), reminder: 3 }
+  const committee = (c: Omit<Committee, 'endDate'>): Committee => ({ ...c, endDate: committeeDefaultEnd(c) })
+  const office = committee({ id: uid(), name: 'Office committee', monthlyContribution: 10000, members: 10, startDate: dayOf(-MONTHS_BACK, 1), dueDay: 2, myTurnMonth: MONTHS_BACK + 1, paidMonths: 0, potReceivedDate: null, reminder: 1 })
+  const family = committee({ id: uid(), name: 'Family BC', monthlyContribution: 5000, members: 8, startDate: dayOf(-3, 1), dueDay: 3, myTurnMonth: 8, paidMonths: 0, potReceivedDate: null, reminder: null })
   const lent: Loan = { id: uid(), party: 'Bilal (cousin)', direction: 'given', date: dayOf(-4, 15), principal: 50000, repaid: 0, monthlyPayment: 10000, nextDueDate: null, status: 'active', cashMoved: true }
-  const borrowed: Loan = { id: uid(), party: 'Hamza (brother)', direction: 'taken', date: dayOf(-3, 10), principal: 100000, repaid: 0, monthlyPayment: 8000, nextDueDate: null, status: 'active', cashMoved: true }
+  const borrowed: Loan = { id: uid(), party: 'Hamza (brother)', direction: 'taken', date: dayOf(-3, 10), principal: 100000, repaid: 0, monthlyPayment: 8000, nextDueDate: null, status: 'active', cashMoved: true, reminder: 7 }
   let fundInvested = 0
 
   for (let off = -MONTHS_BACK; off <= 0; off++) {
@@ -85,6 +89,9 @@ export function buildDemoData(current: AppData): AppData {
     add(d(14), 'expense', 'utilities', summer ? between(900, 1500) : between(2500, 4200), 'JazzCash', 'Gas bill')
     add(d(8), 'expense', 'mobile', 1000, 'Easypaisa', 'Mobile package')
     add(d(15), 'expense', 'mobile', 2500, 'Bank', 'Home internet')
+    add(d(7), 'expense', 'gym', 3500, 'Card', 'Gym membership')
+    add(d(10), 'expense', 'insurance', 4500, 'Bank', 'Premium: Family health plan (Crescent Takaful)')
+    if (off % 2 === 0) add(d(between(8, 24, 1)), 'expense', 'gym', between(600, 1400), 'Cash', 'Protein & supplements')
     add(d(18), 'expense', 'entertainment', 1100, 'Card', 'Netflix')
 
     // Day-to-day spending
@@ -170,11 +177,10 @@ export function buildDemoData(current: AppData): AppData {
   const in_ = (days: number) => toISODate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + days))
   const recurring: RecurringItem[] = [
     { id: uid(), name: 'Salary', type: 'income', categoryId: 'salary', amount: 200000, frequency: 'monthly', nextDueDate: dayOf(1, 1), method: 'Bank' },
-    { id: uid(), name: 'House rent', type: 'expense', categoryId: 'rent', amount: 38000, frequency: 'monthly', nextDueDate: dayOf(1, 1), method: 'Bank' },
-    { id: uid(), name: 'Electricity bill', type: 'expense', categoryId: 'utilities', amount: 8000, frequency: 'monthly', nextDueDate: in_(2), method: 'JazzCash' },
-    { id: uid(), name: 'Home internet', type: 'expense', categoryId: 'mobile', amount: 2500, frequency: 'monthly', nextDueDate: in_(4), method: 'Bank' },
+    { id: uid(), name: 'House rent', type: 'expense', categoryId: 'rent', amount: 38000, frequency: 'monthly', nextDueDate: dayOf(1, 1), method: 'Bank', reminder: 1 },
+    { id: uid(), name: 'Electricity bill', type: 'expense', categoryId: 'utilities', amount: 8000, frequency: 'monthly', nextDueDate: in_(2), method: 'JazzCash', reminder: 3 },
+    { id: uid(), name: 'Home internet', type: 'expense', categoryId: 'mobile', amount: 2500, frequency: 'monthly', nextDueDate: in_(4), method: 'Bank', reminder: 1 },
     { id: uid(), name: 'Netflix', type: 'expense', categoryId: 'entertainment', amount: 1100, frequency: 'monthly', nextDueDate: in_(6), method: 'Card' },
-    { id: uid(), name: 'Car insurance', type: 'expense', categoryId: 'insurance', amount: 36000, frequency: 'yearly', nextDueDate: in_(80), method: 'Bank' },
     { id: uid(), name: 'Emergency fund transfer', type: 'saving', categoryId: null, amount: 15000, frequency: 'monthly', nextDueDate: dayOf(1, 2), method: 'Bank' },
   ]
 
@@ -183,6 +189,15 @@ export function buildDemoData(current: AppData): AppData {
     { id: uid(), name: 'Umrah', target: 650000, saved: 145000, deadline: dayOf(10, 1), emoji: '🕋' },
     { id: uid(), name: 'New laptop', target: 250000, saved: 238000, deadline: dayOf(2, 1), emoji: '💻' },
     { id: uid(), name: 'Wedding gift for sister', target: 80000, saved: 30000, deadline: dayOf(5, 1), emoji: '🎁' },
+  ]
+
+  let healthDue = dayOf(-1, 10)
+  while (healthDue <= today) healthDue = addMonths(healthDue, 1)
+  const insurance: InsurancePolicy[] = [
+    { id: uid(), name: 'Family health plan', insurer: 'Crescent Takaful', policyNumber: 'CT-HL-58213', type: 'Takaful', coverage: 1000000, premium: 4500, frequency: 'monthly', startDate: dayOf(-14, 10), nextDueDate: healthDue, nominee: 'Spouse', status: 'active', notes: 'Covers 4 family members. Hospital panel list in the email from the agent.', reminder: 3 },
+    { id: uid(), name: 'Car insurance', insurer: 'Metro General', policyNumber: 'MG-AUTO-2291-884', type: 'Car', coverage: 2800000, premium: 36000, frequency: 'yearly', startDate: dayOf(-9, 1), nextDueDate: in_(80), nominee: '', status: 'active', notes: 'Comprehensive cover, tracker included.', reminder: 7 },
+    { id: uid(), name: 'Term life cover', insurer: 'Indus Life', policyNumber: 'IL-TL-100457', type: 'Life', coverage: 5000000, premium: 60000, frequency: 'yearly', startDate: dayOf(-20, 15), nextDueDate: dayOf(4, 15), nominee: 'Zainab (sister)', status: 'active', notes: '', reminder: 7 },
+    { id: uid(), name: 'Old motorbike cover', insurer: 'Metro General', policyNumber: 'MG-BK-7710', type: 'Car', coverage: 150000, premium: 6000, frequency: 'yearly', startDate: dayOf(-30, 1), nextDueDate: null, nominee: '', status: 'lapsed', notes: 'Bike sold, not renewed.', reminder: null },
   ]
 
   const fundUnits = Math.round((fundInvested / 56.25) * 100) / 100
@@ -215,6 +230,7 @@ export function buildDemoData(current: AppData): AppData {
     loans: [lent, borrowed],
     installments: [phone, fridge],
     committees: [office, family],
+    insurance,
     meta: { lastMethod: 'Cash' },
   }
 }

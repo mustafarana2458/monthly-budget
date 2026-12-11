@@ -1,5 +1,5 @@
-import { Check, Download, FileSpreadsheet, Monitor, Moon, Pencil, Plus, Share, Smartphone, Sparkles, SquarePlus, Sun, Trash2, Upload } from 'lucide-react'
-import { useRef, useState, type ReactNode } from 'react'
+import { Check, Download, FileSpreadsheet, Fingerprint, KeyRound, Lock, Monitor, Moon, Pencil, Plus, Share, ShieldCheck, Smartphone, Sparkles, SquarePlus, Sun, Trash2, Upload } from 'lucide-react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useToast } from '../components/Toast'
 import { Button, Card, ConfirmDialog, Field, Input, MoneyInput, Segmented, Sheet, cx, inputClass } from '../components/ui'
@@ -7,9 +7,13 @@ import { CURRENCIES, formatMoney } from '../lib/currency'
 import { todayISO } from '../lib/dates'
 import { COLOR_PALETTE, EMOJI_CHOICES, isFallbackCategory } from '../lib/defaults'
 import { buildDemoData } from '../lib/demo'
+import { downloadBlob } from '../lib/download'
 import { backupJSON, parseBackup, type ParsedBackup } from '../lib/storage'
 import type { AppData, Category, CategoryKind, ThemeMode } from '../lib/types'
-import { useInstall } from '../pwa/install'
+import { cryptoAvailable, isValidPin } from '../lock/crypto'
+import { AUTO_LOCK_OPTIONS, useLock, type AutoLockMinutes } from '../lock/LockProvider'
+import { biometricAvailable, registerBiometric } from '../lock/webauthn'
+import { isIOS, useInstall } from '../pwa/install'
 import { useApp } from '../store/AppStore'
 
 function Section({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
@@ -24,6 +28,7 @@ function Section({ title, description, children }: { title: string; description?
 
 export function SettingsScreen() {
   const { data, updateSettings, resetAll } = useApp()
+  const { forget: forgetLock } = useLock()
   const s = data.settings
   const [confirmReset, setConfirmReset] = useState(false)
 
@@ -35,6 +40,8 @@ export function SettingsScreen() {
       </header>
 
       <InstallSection />
+
+      <AppLockSection />
 
       <Section title="Profile">
         <Field label="Name">
@@ -105,12 +112,13 @@ export function SettingsScreen() {
         open={confirmReset}
         danger
         title="Reset all data?"
-        message="This permanently deletes your settings, categories, transactions and everything else stored in this browser. It cannot be undone."
+        message="This permanently deletes your settings, categories, transactions, app lock and everything else stored in this browser. It cannot be undone."
         confirmLabel="Yes, delete everything"
         onCancel={() => setConfirmReset(false)}
         onConfirm={() => {
           setConfirmReset(false)
           resetAll()
+          forgetLock()
         }}
       />
     </div>
@@ -311,16 +319,6 @@ function CategoryEditor({ target, onClose }: { target: Category | 'new' | null; 
 
 // ---------- Your data: Excel export, backup / restore, demo data ----------
 
-function downloadFile(name: string, content: BlobPart, type: string) {
-  const url = URL.createObjectURL(new Blob([content], { type }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = name
-  document.body.appendChild(a)
-  a.click()
-  a.remove()
-  setTimeout(() => URL.revokeObjectURL(url), 1000)
-}
 
 function summarize(d: AppData) {
   const parts = [
@@ -330,11 +328,12 @@ function summarize(d: AppData) {
     [d.loans.length, 'loan'],
     [d.installments.length, 'installment plan'],
     [d.committees.length, 'committee'],
+    [d.insurance.length, 'insurance polic'],
     [d.recurring.length, 'recurring item'],
   ] as const
   return parts
     .filter(([n]) => n > 0)
-    .map(([n, label]) => `${n} ${label}${n === 1 ? '' : 's'}`)
+    .map(([n, label]) => (label.endsWith('polic') ? `${n} ${label}${n === 1 ? 'y' : 'ies'}` : `${n} ${label}${n === 1 ? '' : 's'}`))
     .join(', ')
 }
 
@@ -359,7 +358,7 @@ function DataSection() {
   const [exporting, setExporting] = useState(false)
   const [pending, setPending] = useState<(ParsedBackup & { fileName: string }) | null>(null)
   const [confirmDemo, setConfirmDemo] = useState(false)
-  const hasData = data.transactions.length > 0 || data.investments.length > 0 || data.loans.length > 0 || data.installments.length > 0 || data.committees.length > 0 || data.recurring.length > 0
+  const hasData = data.transactions.length > 0 || data.investments.length > 0 || data.loans.length > 0 || data.installments.length > 0 || data.committees.length > 0 || data.recurring.length > 0 || data.insurance.length > 0
 
   const exportXlsx = async () => {
     setExporting(true)
@@ -376,8 +375,7 @@ function DataSection() {
   }
 
   const backup = () => {
-    const name = `paisa-backup-${todayISO()}.json`
-    downloadFile(name, backupJSON(data), 'application/json')
+    const name = downloadBackup(data)
     toast({ message: <>Saved <b>{name}</b>. Keep it somewhere safe.</> })
   }
 
@@ -406,7 +404,7 @@ function DataSection() {
         <DataRow
           icon={<FileSpreadsheet size={20} />}
           title="Export to Excel"
-          text="Transactions, Monthly Plan, Category Budget, Investments, Loans, Installments, Committees and Goals."
+          text="Transactions, Monthly Plan, Category Budget, Investments, Loans, Installments, Committees, Insurance and Goals."
           action={
             <Button variant="secondary" onClick={exportXlsx} disabled={exporting}>
               <Download size={16} /> {exporting ? 'Exporting…' : 'Export .xlsx'}
@@ -526,5 +524,257 @@ function InstallSection() {
         </p>
       )}
     </Section>
+  )
+}
+
+function downloadBackup(data: AppData): string {
+  const name = `paisa-backup-${todayISO()}.json`
+  downloadBlob(new Blob([backupJSON(data)], { type: 'application/json' }), name)
+  return name
+}
+
+// ---------- App lock ----------
+
+function PinInput({ label, value, onChange, autoFocus, hint }: { label: string; value: string; onChange: (v: string) => void; autoFocus?: boolean; hint?: string }) {
+  return (
+    <Field label={label} hint={hint}>
+      <Input
+        type="password"
+        inputMode="numeric"
+        autoComplete="off"
+        autoFocus={autoFocus}
+        maxLength={6}
+        value={value}
+        onChange={(e) => onChange(e.target.value.replace(/\D/g, '').slice(0, 6))}
+        className="text-center text-2xl tracking-[0.5em]"
+        placeholder="••••"
+      />
+    </Field>
+  )
+}
+
+const bioName = () => (isIOS() ? 'Face ID / Touch ID' : 'fingerprint')
+
+function useBiometricSupport() {
+  const [ok, setOk] = useState(false)
+  useEffect(() => {
+    biometricAvailable().then(setOk)
+  }, [])
+  return ok
+}
+
+function BiometricButton() {
+  const { config, setBiometric } = useLock()
+  const { data } = useApp()
+  const toast = useToast()
+  const supported = useBiometricSupport()
+  const [busy, setBusy] = useState(false)
+  if (!config) return null
+  if (config.biometric)
+    return (
+      <Button variant="secondary" onClick={() => setBiometric(null)}>
+        <Fingerprint size={16} /> Turn off {bioName()}
+      </Button>
+    )
+  if (!supported) return <p className="text-xs text-slate-500 dark:text-slate-400">Fingerprint / Face ID isn't available in this browser. Your PIN works everywhere.</p>
+  return (
+    <Button
+      variant="secondary"
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true)
+        try {
+          setBiometric(await registerBiometric(data.settings.name))
+          toast({ message: `${bioName()[0].toUpperCase()}${bioName().slice(1)} unlock is on. Your PIN still works as a fallback.` })
+        } catch (err) {
+          console.warn(err)
+          toast({ message: `Couldn't set up ${bioName()}. You can try again any time.` })
+        } finally {
+          setBusy(false)
+        }
+      }}
+    >
+      <Fingerprint size={16} /> Use {bioName()}
+    </Button>
+  )
+}
+
+function AppLockSection() {
+  const lock = useLock()
+  const [sheet, setSheet] = useState<'setup' | 'change' | 'off' | null>(null)
+  const close = () => setSheet(null)
+
+  return (
+    <Section title="App lock" description="Ask for a PIN (or fingerprint / Face ID) when Paisa opens, comes back from the background, or sits idle.">
+      {!cryptoAvailable() ? (
+        <p className="text-sm text-slate-600 dark:text-slate-300">App lock needs a secure (https) connection. It works on the installed app and the live site.</p>
+      ) : !lock.enabled ? (
+        <Button onClick={() => setSheet('setup')}>
+          <Lock size={16} /> Turn on app lock
+        </Button>
+      ) : (
+        <div className="space-y-4">
+          <p className="flex items-center gap-2 text-sm font-medium text-emerald-700 dark:text-emerald-300">
+            <ShieldCheck size={18} /> App lock is on{lock.config?.biometric ? ` · ${bioName()} enabled` : ''}
+          </p>
+          <div>
+            <span className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">Lock after inactivity</span>
+            <Segmented<string>
+              value={String(lock.config?.autoLockMin ?? 5)}
+              onChange={(v) => lock.setAutoLock(Number(v) as AutoLockMinutes)}
+              options={AUTO_LOCK_OPTIONS.map((m) => ({ value: String(m), label: `${m} min` }))}
+            />
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <BiometricButton />
+            <Button variant="secondary" onClick={lock.lock}>
+              <Lock size={16} /> Lock now
+            </Button>
+            <Button variant="secondary" onClick={() => setSheet('change')}>
+              <KeyRound size={16} /> Change PIN
+            </Button>
+            <Button variant="ghost" onClick={() => setSheet('off')}>
+              Turn off
+            </Button>
+          </div>
+        </div>
+      )}
+      <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">
+        The lock hides Paisa's screens on this device. Data in the browser isn't encrypted, so keep your phone's own screen lock on too. A forgotten PIN can only be fixed by resetting all data.
+      </p>
+
+      <Sheet open={sheet === 'setup'} onClose={close} title="Set up app lock">
+        {sheet === 'setup' && <LockSetup onDone={close} />}
+      </Sheet>
+      <Sheet open={sheet === 'change'} onClose={close} title="Change PIN">
+        {sheet === 'change' && <ChangePin onDone={close} />}
+      </Sheet>
+      <Sheet open={sheet === 'off'} onClose={close} title="Turn off app lock">
+        {sheet === 'off' && <TurnOff onDone={close} />}
+      </Sheet>
+    </Section>
+  )
+}
+
+function LockSetup({ onDone }: { onDone: () => void }) {
+  const { enable } = useLock()
+  const { data } = useApp()
+  const [step, setStep] = useState<'pin' | 'backup'>('pin')
+  const [pin, setPin] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [minutes, setMinutes] = useState<AutoLockMinutes>(5)
+  const [busy, setBusy] = useState(false)
+  const [savedBackup, setSavedBackup] = useState(false)
+  const mismatch = confirm.length >= pin.length && confirm.length > 0 && confirm !== pin
+  const valid = isValidPin(pin) && pin === confirm
+
+  if (step === 'backup')
+    return (
+      <div className="space-y-4">
+        <p className="flex items-center gap-2 font-semibold text-emerald-700 dark:text-emerald-300">
+          <ShieldCheck size={20} /> App lock is on.
+        </p>
+        <div className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-100 dark:ring-amber-500/30">
+          <p className="font-semibold">Download a backup now.</p>
+          <p className="mt-1">If you forget your PIN, the only way back in is to reset all data. With a backup file you can restore everything afterwards.</p>
+          <Button
+            className="mt-3"
+            onClick={() => {
+              downloadBackup(data)
+              setSavedBackup(true)
+            }}
+          >
+            <Download size={16} /> {savedBackup ? 'Backup downloaded ✓' : 'Download backup'}
+          </Button>
+        </div>
+        <div>
+          <span className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">Faster unlock (optional)</span>
+          <BiometricButton />
+        </div>
+        <Button className="w-full" onClick={onDone}>
+          Done
+        </Button>
+      </div>
+    )
+
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        if (!valid || busy) return
+        setBusy(true)
+        await enable(pin, minutes)
+        setBusy(false)
+        setStep('backup')
+      }}
+    >
+      <PinInput label="Choose a PIN (4–6 digits)" value={pin} onChange={setPin} autoFocus />
+      <PinInput label="Confirm PIN" value={confirm} onChange={setConfirm} hint={mismatch ? "PINs don't match." : undefined} />
+      <div>
+        <span className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300">Lock after inactivity</span>
+        <Segmented<string> value={String(minutes)} onChange={(v) => setMinutes(Number(v) as AutoLockMinutes)} options={AUTO_LOCK_OPTIONS.map((m) => ({ value: String(m), label: `${m} min` }))} />
+      </div>
+      <p className="text-xs text-slate-500 dark:text-slate-400">Paisa also locks every time it opens and when you come back to it from another app. 5 wrong tries pause PIN entry for 30 seconds.</p>
+      <Button type="submit" className="w-full" disabled={!valid || busy}>
+        {busy ? 'Securing…' : 'Turn on app lock'}
+      </Button>
+    </form>
+  )
+}
+
+function ChangePin({ onDone }: { onDone: () => void }) {
+  const { changePin } = useLock()
+  const toast = useToast()
+  const [current, setCurrent] = useState('')
+  const [pin, setPin] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const valid = isValidPin(current) && isValidPin(pin) && pin === confirm
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        if (!valid || busy) return
+        setBusy(true)
+        const ok = await changePin(current, pin)
+        setBusy(false)
+        if (!ok) return setError('Current PIN is wrong.')
+        toast({ message: 'PIN changed.' })
+        onDone()
+      }}
+    >
+      <PinInput label="Current PIN" value={current} onChange={setCurrent} autoFocus hint={error ?? undefined} />
+      <PinInput label="New PIN (4–6 digits)" value={pin} onChange={setPin} />
+      <PinInput label="Confirm new PIN" value={confirm} onChange={setConfirm} hint={confirm && confirm !== pin ? "PINs don't match." : undefined} />
+      <Button type="submit" className="w-full" disabled={!valid || busy}>
+        Change PIN
+      </Button>
+    </form>
+  )
+}
+
+function TurnOff({ onDone }: { onDone: () => void }) {
+  const { disable } = useLock()
+  const toast = useToast()
+  const [current, setCurrent] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        if (!(await disable(current))) return setError('Wrong PIN.')
+        toast({ message: 'App lock is off.' })
+        onDone()
+      }}
+    >
+      <PinInput label="Enter your PIN to turn the lock off" value={current} onChange={setCurrent} autoFocus hint={error ?? undefined} />
+      <Button type="submit" variant="danger" className="w-full" disabled={!isValidPin(current)}>
+        Turn off app lock
+      </Button>
+    </form>
   )
 }

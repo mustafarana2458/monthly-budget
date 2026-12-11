@@ -7,6 +7,7 @@ import { useApp } from '../store/AppStore'
 import { CommitteesTab } from './wealth/CommitteesTab'
 import { GoalsTab } from './wealth/GoalsTab'
 import { InstallmentsTab } from './wealth/InstallmentsTab'
+import { InsuranceTab } from './wealth/InsuranceTab'
 import { InvestmentsTab } from './wealth/InvestmentsTab'
 import { LoansTab } from './wealth/LoansTab'
 import { RecurringTab } from './wealth/RecurringTab'
@@ -17,6 +18,7 @@ const TABS = [
   { id: 'loans', label: 'Loans', emoji: '🤝', el: LoansTab },
   { id: 'installments', label: 'Installments', emoji: '🧾', el: InstallmentsTab },
   { id: 'committees', label: 'Committees', emoji: '👥', el: CommitteesTab },
+  { id: 'insurance', label: 'Insurance', emoji: '🛡️', el: InsuranceTab },
   { id: 'recurring', label: 'Recurring', emoji: '🔁', el: RecurringTab },
 ] as const
 

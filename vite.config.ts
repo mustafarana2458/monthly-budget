@@ -39,6 +39,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,webmanifest}'],
         navigateFallback: '/index.html',
         cleanupOutdatedCaches: true,
+        // Opens the app when a reminder notification is tapped.
+        importScripts: ['sw-notifications.js'],
       },
     }),
   ],

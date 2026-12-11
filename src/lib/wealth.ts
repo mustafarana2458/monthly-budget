@@ -10,15 +10,15 @@
 // - Goal "saved" balances are progress tracking only; the money itself is counted via Saving transactions.
 
 import { installmentCalc } from './calc'
-import { FALLBACK_INCOME_CATEGORY_ID } from './defaults'
+import { FALLBACK_CATEGORY_ID, FALLBACK_INCOME_CATEGORY_ID } from './defaults'
 import { addMonths, todayISO } from './dates'
 import { uid } from './id'
-import type { AppData, Frequency, Investment, PaymentMethod, Transaction, TxType } from './types'
+import type { AppData, Frequency, InsurancePolicy, Investment, PaymentMethod, Transaction, TxType } from './types'
 
 export const FREQUENCY_MONTHS: Record<Frequency, number> = { monthly: 1, quarterly: 3, 'half-yearly': 6, yearly: 12 }
 export const FREQUENCY_LABEL: Record<Frequency, string> = { monthly: 'Monthly', quarterly: 'Quarterly', 'half-yearly': 'Half-yearly', yearly: 'Yearly' }
 
-export type CollectionKey = 'recurring' | 'goals' | 'investments' | 'loans' | 'installments' | 'committees'
+export type CollectionKey = 'recurring' | 'goals' | 'investments' | 'loans' | 'installments' | 'committees' | 'insurance'
 
 interface Result {
   data: AppData
@@ -108,4 +108,19 @@ export function recordLoanPayment(d: AppData, id: string, amount: number, method
 /** Total logged as "Investment" transactions, to compare with what is in the register. */
 export function investedViaTransactions(d: AppData): number {
   return d.transactions.filter((t) => t.type === 'investment').reduce((s, t) => s + t.amount, 0)
+}
+
+/** Premium amount per year for a policy (0 unless active). */
+export function yearlyPremium(p: InsurancePolicy): number {
+  return p.status === 'active' ? p.premium * (12 / FREQUENCY_MONTHS[p.frequency]) : 0
+}
+
+/** Pay a premium: log an Expense in the Insurance category and move the next due date forward one period. */
+export function payPremium(d: AppData, id: string, method: PaymentMethod): Result {
+  const p = d.insurance.find((x) => x.id === id)
+  if (!p || p.premium <= 0) return { data: d, txId: null }
+  const due = p.nextDueDate ?? todayISO()
+  const next = { ...d, insurance: d.insurance.map((x) => (x.id === id ? { ...x, nextDueDate: addMonths(due, FREQUENCY_MONTHS[x.frequency]) } : x)) }
+  const categoryId = d.categories.some((c) => c.id === 'insurance') ? 'insurance' : FALLBACK_CATEGORY_ID
+  return withTx(next, makeTx('expense', p.premium, method, `Premium: ${p.name}${p.insurer ? ` (${p.insurer})` : ''}`, categoryId))
 }
