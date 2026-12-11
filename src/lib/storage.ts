@@ -1,0 +1,101 @@
+// The only module that touches localStorage. Every read/write is wrapped in try/catch
+// so a full, blocked or corrupted storage never crashes the app.
+
+import { DATA_VERSION, DEFAULT_INCOME_CATEGORIES, createInitialData, emergencyGoal } from './defaults'
+import type { AppData, Category } from './types'
+
+export const STORAGE_KEY = 'paisa:data'
+
+export type LoadResult =
+  | { status: 'ok'; data: AppData }
+  | { status: 'empty' }
+  | { status: 'corrupt'; backupKey: string | null }
+  | { status: 'unavailable' }
+
+export function loadData(): LoadResult {
+  let raw: string | null
+  try {
+    raw = localStorage.getItem(STORAGE_KEY)
+  } catch (err) {
+    console.error('[storage] localStorage is not available', err)
+    return { status: 'unavailable' }
+  }
+  if (!raw) return { status: 'empty' }
+
+  try {
+    return { status: 'ok', data: migrate(JSON.parse(raw)) }
+  } catch (err) {
+    console.error('[storage] saved data could not be read', err)
+    // Keep the unreadable copy so it is never silently overwritten.
+    const backupKey = `${STORAGE_KEY}:corrupt:${Date.now()}`
+    try {
+      localStorage.setItem(backupKey, raw)
+      return { status: 'corrupt', backupKey }
+    } catch {
+      return { status: 'corrupt', backupKey: null }
+    }
+  }
+}
+
+export function saveData(data: AppData): boolean {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data))
+    return true
+  } catch (err) {
+    console.error('[storage] could not save data', err)
+    return false
+  }
+}
+
+export function clearData(): boolean {
+  try {
+    localStorage.removeItem(STORAGE_KEY)
+    return true
+  } catch (err) {
+    console.error('[storage] could not clear data', err)
+    return false
+  }
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+const arr = <T>(v: unknown, fallback: T[]): T[] => (Array.isArray(v) ? (v as T[]) : fallback)
+
+/**
+ * Bring any saved shape up to the current DATA_VERSION. Missing fields are filled from
+ * defaults so older saves (and hand-edited backups) keep working. Add a step here for
+ * every future version bump.
+ */
+export function migrate(input: unknown): AppData {
+  if (!isObj(input)) throw new Error('Saved data is not an object')
+  const base = createInitialData()
+  const version = typeof input.version === 'number' ? input.version : 0
+
+  // v0 -> v1: no structural changes, just fill defaults below.
+  // v1 -> v2: categories gain a "kind" (expense/income) and default income categories are added.
+  let categories = arr<Category>(input.categories, base.categories).map((c) => ({ ...c, kind: c.kind ?? 'expense' }))
+  if (version < 2 && !categories.some((c) => c.kind === 'income')) {
+    const ids = new Set(categories.map((c) => c.id))
+    categories = [...categories, ...DEFAULT_INCOME_CATEGORIES.filter((c) => !ids.has(c.id)).map((c) => ({ ...c }))]
+  }
+
+  const settings = { ...base.settings, ...(isObj(input.settings) ? input.settings : {}) }
+  const goals = arr(input.goals, base.goals)
+  const hasEmergency = goals.some((g) => isObj(g) && (g as { builtIn?: string }).builtIn === 'emergency')
+
+  return {
+    version: DATA_VERSION,
+    settings,
+    buckets: arr(input.buckets, base.buckets),
+    categories,
+    monthlyLimits: isObj(input.monthlyLimits) ? (input.monthlyLimits as AppData['monthlyLimits']) : {},
+    transactions: arr(input.transactions, []),
+    recurring: arr(input.recurring, []),
+    goals: hasEmergency ? goals : [emergencyGoal(settings.emergencyFundTarget), ...goals],
+    investments: arr(input.investments, []),
+    loans: arr(input.loans, []),
+    installments: arr(input.installments, []),
+    committees: arr(input.committees, []),
+    assets: arr(input.assets, []),
+    meta: { ...base.meta, ...(isObj(input.meta) ? input.meta : {}) },
+  }
+}
