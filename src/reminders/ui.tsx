@@ -57,7 +57,7 @@ export function ReminderRow({ r }: { r: Reminder }) {
       <button
         type="button"
         onClick={() => downloadIcs(r, currency)}
-        className="shrink-0 rounded-full p-2 text-slate-500 hover:bg-emerald-50 hover:text-emerald-700 dark:hover:bg-emerald-500/10 dark:hover:text-emerald-300"
+        className="shrink-0 rounded-full p-2 text-slate-500 hover:bg-accent-50 hover:text-accent-700 dark:hover:bg-accent-500/10 dark:hover:text-accent-300"
         aria-label={`Add ${r.title} to calendar`}
         title="Add to Calendar"
       >
@@ -94,7 +94,7 @@ function EmptyReminders() {
   return (
     <p className="py-4 text-center text-sm text-slate-500 dark:text-slate-400">
       No reminders yet. Turn one on for a bill, installment, loan, committee or insurance premium in{' '}
-      <Link to="/wealth?tab=recurring" className="font-semibold text-emerald-600 hover:underline dark:text-emerald-400">
+      <Link to="/wealth?tab=recurring" className="font-semibold text-accent-600 hover:underline dark:text-accent-400">
         Goals & Wealth
       </Link>
       .
@@ -128,7 +128,7 @@ export function RemindersCard() {
         </div>
       )}
       {all.length > 0 && (list.length > 6 || all.length > list.length) && (
-        <button onClick={() => setOpen(true)} className="mt-2 text-sm font-semibold text-emerald-600 hover:underline dark:text-emerald-400">
+        <button onClick={() => setOpen(true)} className="mt-2 text-sm font-semibold text-accent-600 hover:underline dark:text-accent-400">
           See all {all.length} reminders
         </button>
       )}

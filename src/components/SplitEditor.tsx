@@ -48,7 +48,7 @@ export function SplitEditor({
         className={cx(
           'flex items-center gap-2 rounded-2xl px-4 py-3 text-sm font-medium',
           total === 100
-            ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'
+            ? 'bg-accent-50 text-accent-700 dark:bg-accent-500/10 dark:text-accent-300'
             : 'bg-amber-50 text-amber-800 dark:bg-amber-500/10 dark:text-amber-300',
         )}
         role="status"

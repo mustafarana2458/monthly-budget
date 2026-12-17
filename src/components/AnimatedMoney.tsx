@@ -1,4 +1,4 @@
-import { animate, useReducedMotion } from 'framer-motion'
+import { animate, useReducedMotionConfig } from 'framer-motion'
 import { useEffect, useRef, useState } from 'react'
 import { formatMoney } from '../lib/currency'
 import { useCurrency } from '../store/AppStore'
@@ -6,7 +6,7 @@ import { useCurrency } from '../store/AppStore'
 /** Money value that counts up/down to its new value whenever it changes. */
 export function AnimatedMoney({ value, className, signed }: { value: number; className?: string; signed?: boolean }) {
   const currency = useCurrency()
-  const reduce = useReducedMotion()
+  const reduce = useReducedMotionConfig()
   const [shown, setShown] = useState(value)
   const current = useRef(value)
 

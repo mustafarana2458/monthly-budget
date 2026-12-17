@@ -17,7 +17,7 @@ export function Card({ className, children }: { className?: string; children: Re
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
 const variants: Record<Variant, string> = {
-  primary: 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm shadow-emerald-600/20 disabled:bg-emerald-600/40',
+  primary: 'bg-accent-600 text-on-accent hover:bg-accent-700 shadow-sm shadow-accent-600/20 disabled:bg-accent-600/40',
   secondary: 'bg-slate-100 text-slate-900 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700',
   ghost: 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800',
   danger: 'bg-rose-600 text-white hover:bg-rose-700 disabled:bg-rose-600/40',
@@ -48,7 +48,7 @@ export function Field({ label, hint, children }: { label: string; hint?: ReactNo
 }
 
 export const inputClass =
-  'w-full rounded-2xl border-0 bg-slate-100 px-4 py-3 text-base text-slate-900 outline-none ring-2 ring-transparent transition placeholder:text-slate-400 focus:bg-white focus:ring-emerald-500 dark:bg-slate-800 dark:text-white dark:focus:bg-slate-900'
+  'w-full rounded-2xl border-0 bg-slate-100 px-4 py-3 text-base text-slate-900 outline-none ring-2 ring-transparent transition placeholder:text-slate-400 focus:bg-white focus:ring-accent-500 dark:bg-slate-800 dark:text-white dark:focus:bg-slate-900'
 
 export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={cx(inputClass, className)} />

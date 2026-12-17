@@ -26,7 +26,7 @@ function dayLabel(date: string): string {
 }
 
 const selectClass =
-  'rounded-full border-0 bg-white py-2 pl-3 pr-8 text-sm font-medium text-slate-700 shadow-sm ring-1 ring-slate-900/5 outline-none focus:ring-2 focus:ring-emerald-500 dark:bg-slate-900 dark:text-slate-200 dark:ring-white/10'
+  'rounded-full border-0 bg-white py-2 pl-3 pr-8 text-sm font-medium text-slate-700 shadow-sm ring-1 ring-slate-900/5 outline-none focus:ring-2 focus:ring-accent-500 dark:bg-slate-900 dark:text-slate-200 dark:ring-white/10'
 
 export function TransactionsScreen() {
   const { data, deleteTransaction, restoreTransaction } = useApp()
@@ -105,7 +105,7 @@ export function TransactionsScreen() {
           </button>
           <button
             onClick={() => setParam('month', month === 'all' ? '' : 'all')}
-            className={cx('flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold', month === 'all' ? 'bg-emerald-600 text-white' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800')}
+            className={cx('flex items-center gap-1 rounded-full px-2.5 py-1.5 text-xs font-semibold', month === 'all' ? 'bg-accent-600 text-on-accent' : 'text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800')}
             aria-pressed={month === 'all'}
           >
             <CalendarRange size={14} /> All
@@ -121,7 +121,7 @@ export function TransactionsScreen() {
             value={q}
             onChange={(e) => setParam('q', e.target.value)}
             placeholder="Search notes, categories, amounts…"
-            className="w-full rounded-2xl border-0 bg-white py-3 pl-11 pr-10 text-sm shadow-sm ring-1 ring-slate-900/5 outline-none focus:ring-2 focus:ring-emerald-500 dark:bg-slate-900 dark:ring-white/10"
+            className="w-full rounded-2xl border-0 bg-white py-3 pl-11 pr-10 text-sm shadow-sm ring-1 ring-slate-900/5 outline-none focus:ring-2 focus:ring-accent-500 dark:bg-slate-900 dark:ring-white/10"
           />
           {q && (
             <button onClick={() => setParam('q', '')} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Clear search">
@@ -161,7 +161,7 @@ export function TransactionsScreen() {
             ))}
           </select>
           {hasFilters && (
-            <button onClick={clearFilters} className="shrink-0 rounded-full px-3 py-2 text-sm font-semibold text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-500/10">
+            <button onClick={clearFilters} className="shrink-0 rounded-full px-3 py-2 text-sm font-semibold text-accent-600 hover:bg-accent-50 dark:text-accent-400 dark:hover:bg-accent-500/10">
               Clear filters
             </button>
           )}
@@ -185,7 +185,7 @@ export function TransactionsScreen() {
       {/* List */}
       {groups.length === 0 ? (
         <Card className="flex flex-col items-center py-14 text-center">
-          <span className="flex h-16 w-16 items-center justify-center rounded-3xl bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-400">
+          <span className="flex h-16 w-16 items-center justify-center rounded-3xl bg-accent-50 text-accent-600 dark:bg-accent-500/10 dark:text-accent-400">
             {data.transactions.length === 0 ? <ReceiptText size={30} /> : <SearchX size={30} />}
           </span>
           {data.transactions.length === 0 ? (

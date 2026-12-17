@@ -1,4 +1,4 @@
-import { Check, Download, FileSpreadsheet, Fingerprint, KeyRound, Lock, Monitor, Moon, Pencil, Plus, Share, ShieldCheck, Smartphone, Sparkles, SquarePlus, Sun, Trash2, Upload } from 'lucide-react'
+import { Check, Download, FileSpreadsheet, Fingerprint, KeyRound, Lock, Pencil, Plus, Share, ShieldCheck, Smartphone, Sparkles, SquarePlus, Trash2, Upload } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useToast } from '../components/Toast'
@@ -8,8 +8,10 @@ import { todayISO } from '../lib/dates'
 import { COLOR_PALETTE, EMOJI_CHOICES, isFallbackCategory } from '../lib/defaults'
 import { buildDemoData } from '../lib/demo'
 import { downloadBlob } from '../lib/download'
-import { backupJSON, parseBackup, type ParsedBackup } from '../lib/storage'
-import type { AppData, Category, CategoryKind, ThemeMode } from '../lib/types'
+import { backupJSON, listLocalBackups, parseBackup, type ParsedBackup } from '../lib/storage'
+import type { AppData, Category, CategoryKind } from '../lib/types'
+import { AccountSection } from '../account/AccountSection'
+import { AppearanceSection } from '../appearance/AppearanceSection'
 import { cryptoAvailable, isValidPin } from '../lock/crypto'
 import { AUTO_LOCK_OPTIONS, useLock, type AutoLockMinutes } from '../lock/LockProvider'
 import { biometricAvailable, registerBiometric } from '../lock/webauthn'
@@ -36,18 +38,14 @@ export function SettingsScreen() {
     <div className="space-y-4">
       <header>
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white">Settings</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400">Changes save automatically on this device.</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">Changes save automatically and sync to your account.</p>
       </header>
+
+      <AccountSection />
 
       <InstallSection />
 
       <AppLockSection />
-
-      <Section title="Profile">
-        <Field label="Name">
-          <Input value={s.name} onChange={(e) => updateSettings({ name: e.target.value })} maxLength={40} placeholder="Your name" />
-        </Field>
-      </Section>
 
       <Section title="Money" description="Your salary drives the budget plan.">
         <div className="grid gap-4 sm:grid-cols-2">
@@ -83,17 +81,7 @@ export function SettingsScreen() {
         <p className="mt-4 text-xs text-slate-500 dark:text-slate-400">Number format: {formatMoney(125000, s.currency)}</p>
       </Section>
 
-      <Section title="Appearance">
-        <Segmented<ThemeMode>
-          value={s.theme}
-          onChange={(theme) => updateSettings({ theme })}
-          options={[
-            { value: 'light', label: <><Sun size={16} /> Light</> },
-            { value: 'dark', label: <><Moon size={16} /> Dark</> },
-            { value: 'system', label: <><Monitor size={16} /> System</> },
-          ]}
-        />
-      </Section>
+      <AppearanceSection />
 
       <CategoriesSection />
 
@@ -101,7 +89,7 @@ export function SettingsScreen() {
 
       <Section title="Danger zone">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-slate-600 dark:text-slate-300">Delete everything on this device and start over with onboarding.</p>
+          <p className="text-sm text-slate-600 dark:text-slate-300">Delete all your budget data, on this device and in your account, and start over with onboarding. Your account stays.</p>
           <Button variant="danger" onClick={() => setConfirmReset(true)}>
             <Trash2 size={16} /> Reset all data
           </Button>
@@ -112,7 +100,7 @@ export function SettingsScreen() {
         open={confirmReset}
         danger
         title="Reset all data?"
-        message="This permanently deletes your settings, categories, transactions, app lock and everything else stored in this browser. It cannot be undone."
+        message="This permanently deletes your settings, categories, transactions, goals and wealth records from this device and from your account (on every device). Your login stays. It cannot be undone."
         confirmLabel="Yes, delete everything"
         onCancel={() => setConfirmReset(false)}
         onConfirm={() => {
@@ -260,7 +248,7 @@ function CategoryEditor({ target, onClose }: { target: Category | 'new' | null; 
                 key={e}
                 type="button"
                 onClick={() => setEmoji(e)}
-                className={cx('aspect-square rounded-xl text-xl transition', emoji === e ? 'bg-emerald-100 ring-2 ring-emerald-500 dark:bg-emerald-500/20' : 'hover:bg-slate-100 dark:hover:bg-slate-800')}
+                className={cx('aspect-square rounded-xl text-xl transition', emoji === e ? 'bg-accent-100 ring-2 ring-accent-500 dark:bg-accent-500/20' : 'hover:bg-slate-100 dark:hover:bg-slate-800')}
               >
                 {e}
               </button>
@@ -340,7 +328,7 @@ function summarize(d: AppData) {
 function DataRow({ icon, title, text, action }: { icon: ReactNode; title: string; text: string; action: ReactNode }) {
   return (
     <div className="flex flex-col gap-3 py-3 first:pt-0 last:pb-0 sm:flex-row sm:items-center">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">{icon}</span>
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-50 text-accent-700 dark:bg-accent-500/10 dark:text-accent-300">{icon}</span>
       <div className="min-w-0 flex-1">
         <p className="font-medium text-slate-900 dark:text-white">{title}</p>
         <p className="text-sm text-slate-500 dark:text-slate-400">{text}</p>
@@ -358,6 +346,7 @@ function DataSection() {
   const [exporting, setExporting] = useState(false)
   const [pending, setPending] = useState<(ParsedBackup & { fileName: string }) | null>(null)
   const [confirmDemo, setConfirmDemo] = useState(false)
+  const [localBackups] = useState(listLocalBackups)
   const hasData = data.transactions.length > 0 || data.investments.length > 0 || data.loans.length > 0 || data.installments.length > 0 || data.committees.length > 0 || data.recurring.length > 0 || data.insurance.length > 0
 
   const exportXlsx = async () => {
@@ -399,7 +388,7 @@ function DataSection() {
   }
 
   return (
-    <Section title="Your data" description="Everything lives only in this browser. Back it up now and then.">
+    <Section title="Your data" description="Saved on this device and synced to your account. A backup file is still handy now and then.">
       <div className="divide-y divide-slate-100 dark:divide-slate-800">
         <DataRow
           icon={<FileSpreadsheet size={20} />}
@@ -424,7 +413,7 @@ function DataSection() {
         <DataRow
           icon={<Upload size={20} />}
           title="Restore"
-          text="Replace the data on this device with a backup file."
+          text="Replace your data (here and in your account) with a backup file."
           action={
             <>
               <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => pickFile(e.target.files?.[0])} />
@@ -434,6 +423,27 @@ function DataSection() {
             </>
           }
         />
+        {localBackups.length > 0 && (
+          <DataRow
+            icon={<Upload size={20} />}
+            title="Data from before you signed in"
+            text={`Kept on this device when you chose “Start fresh” (${new Date(localBackups[0].savedAt).toLocaleDateString('en-GB', { dateStyle: 'medium' })}).`}
+            action={
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  try {
+                    setPending({ ...parseBackup(JSON.stringify(localBackups[0].data)), fileName: 'Data from before you signed in' })
+                  } catch (err) {
+                    toast({ message: err instanceof Error ? err.message : 'Could not read that copy.' })
+                  }
+                }}
+              >
+                <Upload size={16} /> Restore
+              </Button>
+            }
+          />
+        )}
         <DataRow
           icon={<Sparkles size={20} />}
           title="Load demo data"
@@ -509,11 +519,11 @@ function InstallSection() {
       {state === 'ios' && (
         <ol className="space-y-2 text-sm text-slate-700 dark:text-slate-300">
           <li className="flex items-center gap-2">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">1</span>
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-100 text-xs font-bold text-accent-700 dark:bg-accent-500/15 dark:text-accent-300">1</span>
             Tap <Share size={16} className="inline text-sky-600 dark:text-sky-400" aria-label="Share" /> <b>Share</b> in Safari's toolbar.
           </li>
           <li className="flex items-center gap-2">
-            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">2</span>
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent-100 text-xs font-bold text-accent-700 dark:bg-accent-500/15 dark:text-accent-300">2</span>
             Choose <SquarePlus size={16} className="inline" aria-hidden /> <b>Add to Home Screen</b>, then <b>Add</b>.
           </li>
         </ol>
@@ -614,7 +624,7 @@ function AppLockSection() {
         </Button>
       ) : (
         <div className="space-y-4">
-          <p className="flex items-center gap-2 text-sm font-medium text-emerald-700 dark:text-emerald-300">
+          <p className="flex items-center gap-2 text-sm font-medium text-accent-700 dark:text-accent-300">
             <ShieldCheck size={18} /> App lock is on{lock.config?.biometric ? ` · ${bioName()} enabled` : ''}
           </p>
           <div>
@@ -671,7 +681,7 @@ function LockSetup({ onDone }: { onDone: () => void }) {
   if (step === 'backup')
     return (
       <div className="space-y-4">
-        <p className="flex items-center gap-2 font-semibold text-emerald-700 dark:text-emerald-300">
+        <p className="flex items-center gap-2 font-semibold text-accent-700 dark:text-accent-300">
           <ShieldCheck size={20} /> App lock is on.
         </p>
         <div className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-100 dark:ring-amber-500/30">

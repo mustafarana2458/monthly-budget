@@ -67,7 +67,7 @@ export function MethodPicker({ value, onChange }: { value: PaymentMethod; onChan
 export function CheckRow({ checked, onChange, label, hint }: { checked: boolean; onChange: (v: boolean) => void; label: string; hint?: string }) {
   return (
     <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-slate-50 p-3 dark:bg-slate-800/60">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-emerald-600" />
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-accent-600" />
       <span>
         <span className="block text-sm font-medium text-slate-800 dark:text-slate-100">{label}</span>
         {hint && <span className="block text-xs text-slate-500 dark:text-slate-400">{hint}</span>}
@@ -89,7 +89,7 @@ export function FormActions({ onCancel, submitLabel, disabled }: { onCancel: () 
   )
 }
 
-export function ProgressBar({ pct, color = '#10b981', className }: { pct: number; color?: string; className?: string }) {
+export function ProgressBar({ pct, color = 'var(--color-accent-500)', className }: { pct: number; color?: string; className?: string }) {
   return (
     <div className={cx('h-2.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800', className)}>
       <motion.div

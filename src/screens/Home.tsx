@@ -90,7 +90,7 @@ export function HomeScreen() {
                 setDir(month < currentMonth ? 1 : -1)
                 setMonth(currentMonth)
               }}
-              className="rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white"
+              className="rounded-full bg-accent-600 px-3 py-1.5 text-xs font-semibold text-on-accent"
             >
               Today
             </button>
@@ -233,13 +233,13 @@ function HeroCard({ s }: { s: MonthSummary }) {
         </p>
 
         {s.status !== 'past' && (
-          <div className="mt-4 inline-flex items-center gap-3 rounded-2xl bg-emerald-50 px-4 py-3 text-left dark:bg-emerald-500/10">
+          <div className="mt-4 inline-flex items-center gap-3 rounded-2xl bg-accent-50 px-4 py-3 text-left dark:bg-accent-500/10">
             <span className="text-2xl">🛡️</span>
             <div>
-              <p className="text-xs font-medium text-emerald-700 dark:text-emerald-300">Safe to spend per day</p>
-              <p className="text-lg font-bold text-emerald-800 dark:text-emerald-200">
+              <p className="text-xs font-medium text-accent-700 dark:text-accent-300">Safe to spend per day</p>
+              <p className="text-lg font-bold text-accent-800 dark:text-accent-200">
                 <AnimatedMoney value={Math.floor(s.safePerDay)} />
-                <span className="ml-1.5 text-xs font-medium text-emerald-700/80 dark:text-emerald-300/80">
+                <span className="ml-1.5 text-xs font-medium text-accent-700/80 dark:text-accent-300/80">
                   · {s.daysLeft} {s.daysLeft === 1 ? 'day' : 'days'} left
                 </span>
               </p>
@@ -459,7 +459,7 @@ function DailyChart({ s }: { s: MonthSummary }) {
         <h2 className="font-bold text-slate-900 dark:text-white">Spending pace</h2>
         <div className="flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
           <span className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" /> Actual (cumulative)
+            <span className="h-2.5 w-2.5 rounded-full bg-accent-500" /> Actual (cumulative)
           </span>
           <span className="flex items-center gap-1.5">
             <span className="h-0.5 w-4 border-t-2 border-dashed border-slate-400" /> Ideal pace
@@ -474,15 +474,15 @@ function DailyChart({ s }: { s: MonthSummary }) {
             <ComposedChart data={s.daily} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
               <defs>
                 <linearGradient id="paceFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#10b981" stopOpacity={0.35} />
-                  <stop offset="100%" stopColor="#10b981" stopOpacity={0} />
+                  <stop offset="0%" stopColor="var(--color-accent-500)" stopOpacity={0.35} />
+                  <stop offset="100%" stopColor="var(--color-accent-500)" stopOpacity={0} />
                 </linearGradient>
               </defs>
               <CartesianGrid vertical={false} strokeDasharray="3 3" className="stroke-slate-200 dark:stroke-slate-800" />
               <XAxis dataKey="day" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: '#94a3b8' }} interval="preserveStartEnd" minTickGap={16} />
               <YAxis tickLine={false} axisLine={false} width={44} tick={{ fontSize: 11, fill: '#94a3b8' }} tickFormatter={(v: number) => compact.format(v)} />
               <Tooltip content={<PaceTooltip month={s.month} currency={currency} />} cursor={{ stroke: '#94a3b8', strokeDasharray: '3 3' }} />
-              <Area type="monotone" dataKey="actual" stroke="#10b981" strokeWidth={2.5} fill="url(#paceFill)" connectNulls={false} isAnimationActive={false} dot={false} activeDot={{ r: 4 }} />
+              <Area type="monotone" dataKey="actual" stroke="var(--color-accent-500)" strokeWidth={2.5} fill="url(#paceFill)" connectNulls={false} isAnimationActive={false} dot={false} activeDot={{ r: 4 }} />
               <Line type="linear" dataKey="ideal" stroke="#94a3b8" strokeWidth={2} strokeDasharray="6 5" dot={false} isAnimationActive={false} activeDot={false} />
             </ComposedChart>
           </ResponsiveContainer>
@@ -509,7 +509,7 @@ function PaceTooltip({ active, payload, month, currency }: PaceTooltipProps) {
       {p.actual !== null && (
         <>
           <p className="text-slate-500 dark:text-slate-400">Spent that day: {formatMoney(p.spent, currency)}</p>
-          <p className="text-emerald-600 dark:text-emerald-400">Total so far: {formatMoney(p.actual, currency)}</p>
+          <p className="text-accent-600 dark:text-accent-400">Total so far: {formatMoney(p.actual, currency)}</p>
         </>
       )}
       <p className="text-slate-500 dark:text-slate-400">Ideal by then: {formatMoney(Math.round(p.ideal), currency)}</p>

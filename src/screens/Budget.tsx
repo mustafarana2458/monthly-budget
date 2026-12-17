@@ -35,7 +35,7 @@ export function BudgetScreen() {
             <ChevronRight size={18} />
           </button>
           {month !== currentMonth && (
-            <button onClick={() => setMonth(currentMonth)} className="rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white">
+            <button onClick={() => setMonth(currentMonth)} className="rounded-full bg-accent-600 px-3 py-1.5 text-xs font-semibold text-on-accent">
               Today
             </button>
           )}

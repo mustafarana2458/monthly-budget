@@ -1,0 +1,33 @@
+# /etc/systemd/system/paisa-api.service
+# Paisa API: Node on 127.0.0.1:4100, reached only through Caddy.
+[Unit]
+Description=Paisa API (budget app backend)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=paisa
+Group=paisa
+WorkingDirectory=/opt/paisa/app/server
+# If `which node` prints something else (e.g. an nvm path), use that path here.
+ExecStart=/usr/bin/node --env-file=/opt/paisa/app/server/.env dist/index.js
+Restart=always
+RestartSec=3
+TimeoutStopSec=15
+
+# Hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadOnlyPaths=/opt/paisa/app
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

@@ -16,7 +16,7 @@ export default defineConfig({
         id: '/',
         name: 'Paisa — Monthly Budget',
         short_name: 'Paisa',
-        description: 'Plan your salary, track spending and see how you are doing. Works offline; your data stays on your device.',
+        description: 'Plan your salary, track spending and see how you are doing. Works offline and syncs to your account.',
         lang: 'en',
         start_url: '/',
         scope: '/',
@@ -38,6 +38,8 @@ export default defineConfig({
         // Precache the whole app (all lazy chunks too) so every screen works offline.
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2,webmanifest}'],
         navigateFallback: '/index.html',
+        // /api/* (email verification links, Google sign-in, sync) must always reach the server.
+        navigateFallbackDenylist: [/^\/api\//],
         cleanupOutdatedCaches: true,
         // Opens the app when a reminder notification is tapped.
         importScripts: ['sw-notifications.js'],
@@ -64,5 +66,10 @@ export default defineConfig({
       },
     },
   },
-  server: { host: true },
+  server: {
+    host: true,
+    // In development the API runs on 127.0.0.1:4100 (cd server && npm run dev).
+    proxy: { '/api': { target: 'http://127.0.0.1:4100', changeOrigin: false } },
+  },
+  preview: { proxy: { '/api': { target: 'http://127.0.0.1:4100', changeOrigin: false } } },
 })

@@ -1,21 +1,23 @@
 # Paisa — Personal Monthly Budget
 
-Plan → Track → Compare. A browser-only budget app (React + Vite + TypeScript + Tailwind). Data is stored in `localStorage` only: no backend, no login. Installable as an app on Android and iPhone, and works offline.
+Plan → Track → Compare. A budget app (React + Vite + TypeScript + Tailwind) with accounts and cloud sync (Node + Fastify + Better Auth + Drizzle + Postgres in `server/`). Each device keeps a local copy, so it works offline and syncs in the background. Installable as an app on Android and iPhone.
 
 ## Run
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173 (also shown on your LAN IP for phone testing)
+npm run dev        # http://localhost:5173 (also shown on your LAN IP for phone testing); /api is proxied to 127.0.0.1:4100
 npm run build      # type-check + production build into dist/ (includes the service worker)
 npm run preview    # serve the production build
 ```
 
 The service worker only runs in the production build (`npm run build` + `npm run preview`, or the deployed site), not in `npm run dev`.
 
-## Deploy (Vercel)
+Login is required, so the API must be running too: see "Local development" in [`deploy/README.md`](deploy/README.md).
 
-Import the GitHub repo in Vercel. `vercel.json` already sets the Vite build (`npm run build` → `dist/`), rewrites every route to `index.html` so refreshing any page works, and sets cache headers (hashed assets cached for a year; `sw.js`, the manifest and `index.html` always revalidated so updates arrive).
+## Deploy
+
+Production runs on our Ubuntu server at https://paisa.celaris.cloud (Caddy + systemd + a Postgres container just for Paisa). Step-by-step commands: [`deploy/README.md`](deploy/README.md). After the first setup, every update is `git pull` + `sudo ./deploy/deploy.sh`.
 
 ## Install as an app
 
@@ -27,7 +29,7 @@ Installing needs HTTPS, so test it on the deployed site (localhost also works on
 
 ## Security note
 
-The app lock hides Paisa's screens (PIN, fingerprint / Face ID, blur in the app switcher). Data in browser storage is not encrypted, so the phone's own screen lock still matters. A forgotten PIN can only be cleared by resetting all data, so keep a backup file.
+The app lock hides Paisa's screens (PIN, fingerprint / Face ID, blur in the app switcher). The local copy in browser storage is not encrypted, so the phone's own screen lock still matters. Logging out removes the account's data from the device. On the server every sync query is scoped to the signed-in user's id; sessions are httpOnly, Secure cookies; auth routes are rate-limited.
 
 ## Structure
 
@@ -45,5 +47,10 @@ The app lock hides Paisa's screens (PIN, fingerprint / Face ID, blur in the app 
 - `src/pwa/`: install helper and update prompt
 - `src/lock/`: app lock (PBKDF2 PIN hash, WebAuthn fingerprint / Face ID, lock screen). Lock settings live under their own storage key and are not part of backups
 - `src/reminders/`: reminder model, `.ics` calendar export and delivery channels (browser notifications today; add a server push channel by implementing `ReminderChannel`)
+- `src/account/`: API client, auth state (cached for offline use), login / sign-up / reset screens, Settings → Account
+- `src/sync/`: sync engine (per-record fingerprints, pull since cursor, push dirty records, last write wins), first-login upload prompt, status pill
+- `src/appearance/`: accent palette, ready-made themes, font size, corners, reduce motion (CSS variables on `<html>`)
+- `server/`: API (Fastify, Better Auth, Drizzle, Nodemailer). `src/emails/templates/` holds the editable email texts; `npm run email:preview` renders them
+- `deploy/`: server setup guide, systemd unit, Caddyfile block, `deploy.sh`
 - `src/screens/`: Onboarding, Home, Transactions, Budget, Goals & Wealth, Reports, Settings (each lazy-loaded)
 - `public/`: icons (`pwa-*.png`, `maskable-512x512.png`, `apple-touch-icon.png`, favicons)

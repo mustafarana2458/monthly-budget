@@ -80,7 +80,7 @@ function GoalCard({ goal: g, onEdit, onAdd, onDelete }: { goal: SavingsGoal; onE
   return (
     <Card className={cx('flex flex-col', done && 'ring-2 ring-emerald-500/60')}>
       <div className="flex items-start gap-3">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-emerald-50 text-2xl dark:bg-emerald-500/10">{g.emoji}</span>
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent-50 text-2xl dark:bg-accent-500/10">{g.emoji}</span>
         <div className="min-w-0 flex-1">
           <p className="truncate font-bold text-slate-900 dark:text-white">{g.name}</p>
           <p className="flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
@@ -168,7 +168,7 @@ function GoalForm({ goal, onDone }: { goal: SavingsGoal | null; onDone: () => vo
               key={e}
               type="button"
               onClick={() => setEmoji(e)}
-              className={cx('h-10 w-10 rounded-xl text-xl', emoji === e ? 'bg-emerald-100 ring-2 ring-emerald-500 dark:bg-emerald-500/20' : 'hover:bg-slate-100 dark:hover:bg-slate-800')}
+              className={cx('h-10 w-10 rounded-xl text-xl', emoji === e ? 'bg-accent-100 ring-2 ring-accent-500 dark:bg-accent-500/20' : 'hover:bg-slate-100 dark:hover:bg-slate-800')}
             >
               {e}
             </button>

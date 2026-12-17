@@ -19,15 +19,15 @@ export function MonthEndCard({ month }: { month: string }) {
   const m = (n: number) => formatMoney(Math.round(n), currency, { maxDecimals: 0 })
 
   return (
-    <Card className="relative overflow-hidden bg-gradient-to-br from-emerald-600 to-emerald-800 text-white ring-0 dark:from-emerald-700 dark:to-emerald-950">
+    <Card className="relative overflow-hidden bg-gradient-to-br from-accent-700 to-accent-900 text-white ring-0 dark:from-accent-800 dark:to-accent-950">
       <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-white/10" />
       <div className="relative flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-sm font-medium text-emerald-100">{monthLabel(month)} wrap-up</p>
+          <p className="text-sm font-medium text-accent-100">{monthLabel(month)} wrap-up</p>
           <p className="mt-1 text-2xl font-extrabold leading-tight sm:text-3xl">
             {name}: you saved {st.savedPct === null ? '—' : `${Math.round(st.savedPct * 100)}%`} of your income
           </p>
-          <p className="mt-2 text-sm text-emerald-50/90">
+          <p className="mt-2 text-sm text-accent-50/90">
             {st.budget > 0
               ? st.underBudget
                 ? `🎉 Finished ${m(st.under)} under budget.`
@@ -36,7 +36,7 @@ export function MonthEndCard({ month }: { month: string }) {
             {st.topCategory && ` Biggest spend: ${st.topCategory.category.emoji} ${st.topCategory.category.name} (${m(st.topCategory.spent)}).`}
           </p>
         </div>
-        <Button variant="secondary" className="shrink-0 !bg-white !text-emerald-800 hover:!bg-emerald-50" onClick={() => setSharing(true)}>
+        <Button variant="secondary" className="shrink-0 !bg-white !text-accent-800 hover:!bg-accent-50" onClick={() => setSharing(true)}>
           <Share2 size={16} /> Share
         </Button>
       </div>

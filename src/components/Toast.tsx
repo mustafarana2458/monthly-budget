@@ -53,7 +53,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                     toast.action!.onClick()
                     setToast(null)
                   }}
-                  className="rounded-xl px-3 py-1.5 font-bold text-emerald-400 hover:bg-white/10 dark:text-emerald-600 dark:hover:bg-slate-900/10"
+                  className="rounded-xl px-3 py-1.5 font-bold text-accent-400 hover:bg-white/10 dark:text-accent-600 dark:hover:bg-slate-900/10"
                 >
                   {toast.action.label}
                 </button>

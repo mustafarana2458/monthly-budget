@@ -1,0 +1,4 @@
+node_modules/
+dist/
+email-preview/
+.env

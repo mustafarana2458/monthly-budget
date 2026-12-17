@@ -88,7 +88,7 @@ export function LockScreen() {
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-y-auto bg-emerald-950/85 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] text-white backdrop-blur-2xl"
+      className="fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-y-auto bg-accent-950/85 px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] text-white backdrop-blur-2xl"
       role="dialog"
       aria-modal="true"
       aria-label="Paisa is locked"
@@ -99,10 +99,10 @@ export function LockScreen() {
             <AlertTriangle size={28} />
           </span>
           <h1 className="text-2xl font-bold">Forgot your PIN?</h1>
-          <p className="text-sm text-emerald-50/90">
+          <p className="text-sm text-accent-50/90">
             For your privacy the PIN can't be recovered. The only way back in is to <b>delete all data on this device</b> and start again.
           </p>
-          <p className="rounded-2xl bg-white/10 p-3 text-sm text-emerald-50/90">
+          <p className="rounded-2xl bg-white/10 p-3 text-sm text-accent-50/90">
             If you downloaded a backup file earlier, you can restore it afterwards in Settings → Your data → Restore. Without a backup, your transactions, goals and everything else are gone for good.
           </p>
           <button
@@ -124,7 +124,7 @@ export function LockScreen() {
             <Lock size={26} />
           </span>
           <h1 className="mt-4 text-xl font-bold">{data.settings.name ? `Welcome back, ${data.settings.name}` : 'Paisa is locked'}</h1>
-          <p className="mt-1 text-sm text-emerald-100/80">{blockedFor ? `Try again in ${blockedFor}s` : 'Enter your PIN'}</p>
+          <p className="mt-1 text-sm text-accent-100/80">{blockedFor ? `Try again in ${blockedFor}s` : 'Enter your PIN'}</p>
 
           <motion.div animate={shake} className="my-6 flex gap-3" aria-label={`${pin.length} of ${length} digits entered`}>
             {Array.from({ length }, (_, i) => (
@@ -157,11 +157,11 @@ export function LockScreen() {
           </div>
 
           {hasBio && (
-            <button onClick={bio} className="mt-5 text-sm font-semibold text-emerald-100 hover:underline">
+            <button onClick={bio} className="mt-5 text-sm font-semibold text-accent-100 hover:underline">
               Use {bioLabel}
             </button>
           )}
-          <button onClick={() => setForgot(true)} className="mt-3 text-sm text-emerald-100/70 hover:underline">
+          <button onClick={() => setForgot(true)} className="mt-3 text-sm text-accent-100/70 hover:underline">
             Forgot PIN?
           </button>
         </div>

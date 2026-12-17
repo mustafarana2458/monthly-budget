@@ -66,9 +66,9 @@ export function CommitteesTab() {
             const received = !!c.potReceivedDate
             const canReceive = !received && !!k.myTurnDate && k.myTurnDate.slice(0, 7) <= todayISO().slice(0, 7)
             return (
-              <Card key={c.id} className={cx(k.isMyTurn && !received && 'ring-2 ring-emerald-500 dark:ring-emerald-400', done && 'opacity-70')}>
+              <Card key={c.id} className={cx(k.isMyTurn && !received && 'ring-2 ring-accent-500 dark:ring-accent-400', done && 'opacity-70')}>
                 {k.isMyTurn && !received && (
-                  <div className="-mx-5 -mt-5 mb-4 rounded-t-3xl bg-gradient-to-r from-emerald-500 to-teal-500 px-5 py-2.5 text-sm font-bold text-white">
+                  <div className="-mx-5 -mt-5 mb-4 rounded-t-3xl bg-gradient-to-r from-accent-600 to-accent-500 px-5 py-2.5 text-sm font-bold text-on-accent">
                     🎉 It's your turn this month — you receive {formatMoney(k.totalPot, currency)}!
                   </div>
                 )}
@@ -89,7 +89,7 @@ export function CommitteesTab() {
                   </Button>
                 )}
                 {received && (
-                  <p className="mt-4 rounded-2xl bg-emerald-50 px-3 py-2 text-sm font-medium text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300">
+                  <p className="mt-4 rounded-2xl bg-accent-50 px-3 py-2 text-sm font-medium text-accent-700 dark:bg-accent-500/10 dark:text-accent-300">
                     ✅ Pot received {monthYear(c.potReceivedDate!)}
                     {k.remaining > 0 && <> · {formatMoney(k.remaining, currency)} still to pay in</>}
                   </p>
@@ -115,7 +115,7 @@ export function CommitteesTab() {
                     {k.myTurnDate && (
                       <>
                         {' '}
-                        · {fullDate(k.myTurnDate)} · <b className="text-emerald-700 dark:text-emerald-400">{turnCountdown(k.myTurnDate, received)}</b>
+                        · {fullDate(k.myTurnDate)} · <b className="text-accent-700 dark:text-accent-400">{turnCountdown(k.myTurnDate, received)}</b>
                       </>
                     )}
                   </span>
@@ -209,7 +209,7 @@ function CommitteeForm({ item, onDone }: { item: Committee | null; onDone: () =>
             options={Array.from({ length: 31 }, (_, i) => ({ value: String(i + 1), label: `${ordinal(i + 1)} of each month` }))}
           />
         </Field>
-        <Field label="End date" hint={endOverride ? <button type="button" className="font-semibold text-emerald-600 hover:underline dark:text-emerald-400" onClick={() => setEndOverride(null)}>Reset to {autoEnd ? fullDate(autoEnd) : 'auto'}</button> : 'Auto: start + number of months'}>
+        <Field label="End date" hint={endOverride ? <button type="button" className="font-semibold text-accent-600 hover:underline dark:text-accent-400" onClick={() => setEndOverride(null)}>Reset to {autoEnd ? fullDate(autoEnd) : 'auto'}</button> : 'Auto: start + number of months'}>
           <DateInput value={end} onChange={(v) => setEndOverride(v || null)} />
         </Field>
         <Field label="My turn">

@@ -96,7 +96,7 @@ function Tile({ label, sub, children }: { label: string; sub?: string; children:
 
 // ---------- 12-month cash flow: actual net (columns) vs planned net (reference line) ----------
 
-const ACTUAL = '#10b981'
+const ACTUAL = 'var(--color-accent-500)'
 
 interface ChartPoint {
   label: string
@@ -227,8 +227,8 @@ function MonthlyTable({ rows, totals, currency }: { rows: MonthRow[]; totals: Re
               const blank = !r.tracked || r.status === 'future'
               const dash = <span className="text-slate-300 dark:text-slate-600">—</span>
               return (
-                <tr key={r.month} className={cx(r.status === 'current' && 'bg-emerald-50/60 dark:bg-emerald-500/5', blank && 'text-slate-400 dark:text-slate-500')}>
-                  <td className={cx('sticky left-0 px-3 py-2 pl-5 font-medium whitespace-nowrap', r.status === 'current' ? 'bg-emerald-50 dark:bg-slate-900' : 'bg-white dark:bg-slate-900')}>
+                <tr key={r.month} className={cx(r.status === 'current' && 'bg-accent-50/60 dark:bg-accent-500/5', blank && 'text-slate-400 dark:text-slate-500')}>
+                  <td className={cx('sticky left-0 px-3 py-2 pl-5 font-medium whitespace-nowrap', r.status === 'current' ? 'bg-accent-50 dark:bg-slate-900' : 'bg-white dark:bg-slate-900')}>
                     {monthLabel(r.month, 'short')}
                   </td>
                   <td className={td}>{blank ? dash : m(r.income)}</td>

@@ -1,6 +1,8 @@
 // Core data model for Paisa. Everything the app stores lives in AppData.
 // Dates are local calendar dates as "YYYY-MM-DD"; months are "YYYY-MM".
 
+import type { Appearance } from '../appearance/model'
+
 export type ThemeMode = 'light' | 'dark' | 'system'
 
 export interface Settings {
@@ -11,6 +13,8 @@ export interface Settings {
   salaryDay: number // 1–31
   emergencyFundTarget: number
   theme: ThemeMode
+  /** Accent, ready-made theme, font size, corners, motion. Synced with the account. */
+  appearance: Appearance
   onboarded: boolean
   createdAt: string // ISO timestamp
 }

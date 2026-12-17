@@ -194,7 +194,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   )
 
   const resetAll = useCallback(() => {
-    clearData()
+    // Stay signed in and keep the sync state, so the reset also reaches the account.
+    clearData(['paisa:auth', 'paisa:sync', 'paisa:appearance'])
     setData(createInitialData())
   }, [])
 

@@ -3,9 +3,12 @@
 
 import { committeeDefaultEnd, committeeDueDay } from './calc'
 import { DATA_VERSION, DEFAULT_CATEGORIES, DEFAULT_INCOME_CATEGORIES, GYM_CATEGORY_ID, createInitialData, emergencyGoal } from './defaults'
+import { normalizeAppearance } from '../appearance/model'
 import type { AppData, Category, Committee } from './types'
 
 export const STORAGE_KEY = 'paisa:data'
+/** Copies of local data kept when a user chooses "Start fresh" after signing in. Never cleared automatically. */
+export const BACKUP_KEY_PREFIX = 'paisa:backup:'
 
 export type LoadResult =
   | { status: 'ok'; data: AppData }
@@ -48,13 +51,13 @@ export function saveData(data: AppData): boolean {
   }
 }
 
-/** Removes the app data and everything else Paisa keeps on this device (lock, reminder log). */
-export function clearData(): boolean {
+/** Removes the app data and everything else Paisa keeps on this device (lock, reminder log, sync state). */
+export function clearData(keep: string[] = []): boolean {
   try {
     const keys: string[] = []
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i)
-      if (k && k.startsWith('paisa:') && !k.startsWith(`${STORAGE_KEY}:corrupt:`)) keys.push(k)
+      if (k && k.startsWith('paisa:') && !k.startsWith(`${STORAGE_KEY}:corrupt:`) && !k.startsWith(BACKUP_KEY_PREFIX) && !keep.includes(k)) keys.push(k)
     }
     keys.forEach((k) => localStorage.removeItem(k))
     return true
@@ -126,7 +129,9 @@ export function migrate(input: unknown): AppData {
     return { ...c, dueDay, endDate: c.endDate || (c.startDate ? committeeDefaultEnd({ ...c, dueDay }) : '') }
   })
 
-  const settings = { ...base.settings, ...(isObj(input.settings) ? input.settings : {}) }
+  // v3 -> v4: settings gain an appearance object (accent, theme preset, font size, corners, motion).
+  const merged = { ...base.settings, ...(isObj(input.settings) ? input.settings : {}) }
+  const settings = { ...merged, appearance: normalizeAppearance(merged.appearance) }
   const goals = arr(input.goals, base.goals)
   const hasEmergency = goals.some((g) => isObj(g) && (g as { builtIn?: string }).builtIn === 'emergency')
 
@@ -147,6 +152,22 @@ export function migrate(input: unknown): AppData {
     assets: arr(input.assets, []),
     meta: { ...base.meta, ...(isObj(input.meta) ? input.meta : {}) },
   }
+}
+
+/** Copies saved by "Start fresh" after signing in, newest first. */
+export function listLocalBackups(): { key: string; savedAt: string; data: unknown }[] {
+  const out: { key: string; savedAt: string; data: unknown }[] = []
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i)
+      if (!k?.startsWith(BACKUP_KEY_PREFIX)) continue
+      const data = loadJSON<unknown>(k)
+      if (data) out.push({ key: k, savedAt: k.slice(BACKUP_KEY_PREFIX.length), data })
+    }
+  } catch {
+    /* storage unavailable */
+  }
+  return out.sort((a, b) => b.savedAt.localeCompare(a.savedAt))
 }
 
 // ---------- Backup / restore (JSON file) ----------

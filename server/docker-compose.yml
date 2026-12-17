@@ -1,0 +1,26 @@
+# Paisa's own PostgreSQL 16. Separate from everything else on the server.
+# Bound to 127.0.0.1 only, so it is never reachable from the internet.
+# Start:  docker compose --env-file .env up -d
+name: paisa
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: paisa-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-paisa}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in server/.env}
+      POSTGRES_DB: ${POSTGRES_DB:-paisa}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5440}:5432"
+    volumes:
+      - paisa_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  paisa_pgdata:
+    name: paisa_pgdata

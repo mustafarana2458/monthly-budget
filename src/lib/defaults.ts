@@ -1,6 +1,7 @@
+import { DEFAULT_APPEARANCE } from '../appearance/model'
 import type { AppData, Bucket, Category, SavingsGoal, Settings } from './types'
 
-export const DATA_VERSION = 3
+export const DATA_VERSION = 4
 
 export const DEFAULT_BUCKETS: Bucket[] = [
   { id: 'needs', name: 'Needs', percent: 50, color: '#10b981' },
@@ -114,6 +115,7 @@ export function defaultSettings(): Settings {
     salaryDay: 1,
     emergencyFundTarget: 0,
     theme: 'system',
+    appearance: { ...DEFAULT_APPEARANCE },
     onboarded: false,
     createdAt: new Date().toISOString(),
   }

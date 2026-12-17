@@ -4,6 +4,94 @@
 
 @theme {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Accent palette, built from one color (--accent, set by Appearance settings).
+     600 is the chosen color itself; lighter steps mix in white, darker steps black. */
+  --color-accent-50: color-mix(in oklab, var(--accent) 8%, white);
+  --color-accent-100: color-mix(in oklab, var(--accent) 16%, white);
+  --color-accent-200: color-mix(in oklab, var(--accent) 32%, white);
+  --color-accent-300: color-mix(in oklab, var(--accent) 52%, white);
+  --color-accent-400: color-mix(in oklab, var(--accent) 72%, white);
+  --color-accent-500: color-mix(in oklab, var(--accent) 88%, white);
+  --color-accent-600: var(--accent);
+  --color-accent-700: color-mix(in oklab, var(--accent) 82%, black);
+  --color-accent-800: color-mix(in oklab, var(--accent) 66%, black);
+  --color-accent-900: color-mix(in oklab, var(--accent) 50%, black);
+  --color-accent-950: color-mix(in oklab, var(--accent) 32%, black);
+  /* White or black, whichever reads better on the accent (picked in src/appearance). */
+  --color-on-accent: var(--accent-fg);
+}
+
+:root {
+  --accent: #059669;
+  --accent-fg: #ffffff;
+}
+
+/* ---------- Ready-made themes: tint the neutral greys ---------- */
+html[data-tint='ocean'] {
+  --color-slate-50: oklch(98.2% 0.008 230);
+  --color-slate-100: oklch(96.4% 0.014 230);
+  --color-slate-200: oklch(92.4% 0.022 230);
+  --color-slate-800: oklch(28% 0.045 235);
+  --color-slate-900: oklch(21% 0.045 238);
+  --color-slate-950: oklch(14% 0.04 240);
+}
+html[data-tint='sunset'] {
+  --color-slate-50: oklch(98.4% 0.008 60);
+  --color-slate-100: oklch(96.6% 0.013 55);
+  --color-slate-200: oklch(92.6% 0.02 50);
+  --color-slate-800: oklch(28.5% 0.03 40);
+  --color-slate-900: oklch(21.5% 0.028 35);
+  --color-slate-950: oklch(14.5% 0.022 30);
+}
+html[data-tint='rose'] {
+  --color-slate-50: oklch(98.4% 0.008 10);
+  --color-slate-100: oklch(96.6% 0.013 10);
+  --color-slate-200: oklch(92.6% 0.02 8);
+  --color-slate-800: oklch(28.5% 0.032 5);
+  --color-slate-900: oklch(21.5% 0.03 5);
+  --color-slate-950: oklch(14.5% 0.024 5);
+}
+/* Midnight: true black in dark mode (saves battery on OLED screens). */
+html[data-tint='midnight'].dark {
+  --color-slate-800: oklch(25% 0.008 270);
+  --color-slate-900: oklch(16% 0.006 270);
+  --color-slate-950: #000000;
+}
+
+/* ---------- Font size: everything is sized in rem ---------- */
+html[data-font='small'] {
+  font-size: 14px;
+}
+html[data-font='large'] {
+  font-size: 18px;
+}
+
+/* ---------- Corner style ---------- */
+html[data-corners='soft'] {
+  --radius-md: 0.3rem;
+  --radius-lg: 0.4rem;
+  --radius-xl: 0.5rem;
+  --radius-2xl: 0.65rem;
+  --radius-3xl: 0.85rem;
+}
+html[data-corners='sharp'] {
+  --radius-sm: 0.0625rem;
+  --radius-md: 0.125rem;
+  --radius-lg: 0.1875rem;
+  --radius-xl: 0.25rem;
+  --radius-2xl: 0.25rem;
+  --radius-3xl: 0.3rem;
+}
+
+/* ---------- Reduce motion ---------- */
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
 }
 
 html {

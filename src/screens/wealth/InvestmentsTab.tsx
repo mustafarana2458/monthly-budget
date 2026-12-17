@@ -203,7 +203,7 @@ function InvestmentForm({ inv, onDone }: { inv: Investment | null; onDone: () =>
                 onClick={() => setPaidNow(o.v)}
                 className={cx(
                   'rounded-2xl p-3 text-left ring-2 transition',
-                  paidNow === o.v ? 'bg-emerald-50 ring-emerald-500 dark:bg-emerald-500/10' : 'bg-slate-100 ring-transparent dark:bg-slate-800',
+                  paidNow === o.v ? 'bg-accent-50 ring-accent-500 dark:bg-accent-500/10' : 'bg-slate-100 ring-transparent dark:bg-slate-800',
                 )}
               >
                 <span className="block text-sm font-semibold text-slate-900 dark:text-white">{o.t}</span>
